@@ -33,8 +33,19 @@ jobs:
         with:
           node-version: 22
       - uses: dtolnay/rust-toolchain@stable
-      - run: npm ci --legacy-peer-deps
-      - run: npx @tauri-apps/cli@2 build --bundles nsis,msi
+      - name: Install dependencies (with Windows native bindings)
+        shell: bash
+        run: |
+          rm -f package-lock.json
+          npm install --no-audit --no-fund --legacy-peer-deps
+      - name: Verify TypeScript, tests, and web build
+        shell: bash
+        run: |
+          npm run lint
+          npx --yes tsx --test src/utils/studio.test.ts
+      - name: Build Windows EXE & MSI installers
+        shell: bash
+        run: npx @tauri-apps/cli@2 build --bundles nsis,msi
       - uses: actions/upload-artifact@v4
         with:
           name: PixelAnim-Studio-Windows-EXE
@@ -48,6 +59,11 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/public/assets/aistudio/
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -55,9 +71,19 @@ jobs:
       - name: Install Linux dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxdo-dev
-      - run: npm ci --legacy-peer-deps
-      - run: npx @tauri-apps/cli@2 build --bundles appimage,deb
+          sudo apt-get install -y build-essential curl wget file libssl-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxdo-dev
+      - name: Install npm dependencies
+        run: |
+          rm -f package-lock.json
+          npm install --no-audit --no-fund --legacy-peer-deps
+      - name: Verify TypeScript, tests, and web build
+        run: |
+          npm run lint
+          npx --yes tsx --test src/utils/studio.test.ts
+      - name: Build Linux AppImage & DEB
+        env:
+          NO_STRIP: 'true'
+        run: npx @tauri-apps/cli@2 build --bundles appimage,deb
       - uses: actions/upload-artifact@v4
         with:
           name: PixelAnim-Studio-Linux
@@ -71,12 +97,27 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/public/assets/aistudio/
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - uses: dtolnay/rust-toolchain@stable
-      - run: npm ci --legacy-peer-deps
-      - run: npx @tauri-apps/cli@2 build --bundles dmg
+      - name: Install dependencies (with macOS native bindings)
+        run: |
+          rm -f package-lock.json
+          npm install --no-audit --no-fund --legacy-peer-deps
+      - name: Verify TypeScript, tests, and web build
+        run: |
+          npm run lint
+          npx --yes tsx --test src/utils/studio.test.ts
+      - name: Generate native macOS icons
+        run: npx @tauri-apps/cli@2 icon src-tauri/icons/icon.png
+      - name: Build macOS DMG
+        run: npx @tauri-apps/cli@2 build --bundles dmg
       - uses: actions/upload-artifact@v4
         with:
           name: PixelAnim-Studio-macOS-DMG
@@ -88,6 +129,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/public/assets/aistudio/
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -96,18 +142,30 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
       - uses: android-actions/setup-android@v3
-      - name: Install Android NDK
+      - name: Install Android SDK & NDK
         run: |
           yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "ndk;26.3.11579264"
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264"
           echo "NDK_HOME=$ANDROID_HOME/ndk/26.3.11579264" >> $GITHUB_ENV
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.3.11579264" >> $GITHUB_ENV
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
-      - run: npm ci --legacy-peer-deps
-      - run: npx @tauri-apps/cli@2 android init --ci
+      - name: Install npm dependencies
+        run: |
+          rm -f package-lock.json
+          npm install --no-audit --no-fund --legacy-peer-deps
+      - name: Verify TypeScript, tests, and web build
+        run: |
+          npm run lint
+          npx --yes tsx --test src/utils/studio.test.ts
+      - name: Initialize Android project & launcher icons
+        run: |
+          npx @tauri-apps/cli@2 android init --ci
+          npx @tauri-apps/cli@2 icon src-tauri/icons/icon.png
       # Build debug APK so it installs immediately on Android phones without needing a keystore
-      - run: npx @tauri-apps/cli@2 android build --apk --debug --target aarch64
+      - name: Build installable Android APK
+        run: npx @tauri-apps/cli@2 android build --apk --debug --target aarch64
       - uses: actions/upload-artifact@v4
         with:
           name: PixelAnim-Studio-Android-APK
