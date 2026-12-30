@@ -1,0 +1,6 @@
+{
+  "name": "PixelAnim Studio",
+  "description": "Estudio profesional de ilustración, pixel art y animación cuadro a cuadro con sistema de capas avanzado, efectos no destructivos y pinceles organizados.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
