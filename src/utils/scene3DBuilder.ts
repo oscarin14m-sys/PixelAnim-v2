@@ -195,7 +195,7 @@ function applyRainbowInstanceColors(
 }
 
 /**
- * Builds a volumetric 3D stroke mesh across all 24 3D brushes plus the straight line tool.
+ * Builds a volumetric 3D stroke mesh across all 28 3D brushes plus the straight line tool.
  */
 export function buildStrokeMesh(
   stroke: Scene3DStroke,
@@ -218,7 +218,7 @@ export function buildStrokeMesh(
   const finalize = (obj: THREE.Object3D): THREE.Object3D => {
     obj.name = `stroke_${stroke.id}`;
     obj.userData = tag;
-    const allowShadow = !transparent && matMode !== 'glass' && stroke.style !== 'sparkles' && stroke.style !== 'spray' && stroke.style !== 'petals';
+    const allowShadow = !transparent && matMode !== 'glass' && stroke.style !== 'sparkles' && stroke.style !== 'spray' && stroke.style !== 'petals' && stroke.style !== 'splatter_3d';
     if (obj instanceof THREE.Mesh || obj instanceof THREE.InstancedMesh) {
       obj.castShadow = allowShadow;
       obj.receiveShadow = allowShadow;
@@ -316,7 +316,41 @@ export function buildStrokeMesh(
     return finalize(inst);
   }
 
-  // --- 3. Instanced evenly-spaced modular 3D brushes (beads, cubes, links, rings, spikes, gems, dashed, leaves) ---
+  // --- 2c. Scattered organic 3D ink splatter droplets ---
+  if (stroke.style === 'splatter_3d') {
+    const totalCount = Math.min(220, Math.max(pts.length * 2, pts.length * 4));
+    const dropGeo = new THREE.SphereGeometry(Math.max(0.025, safeSize * 0.36), 8, 7);
+    const dropMat = makeMat(stroke.materialMode || 'standard', false);
+    const inst = new THREE.InstancedMesh(dropGeo, dropMat, totalCount);
+    const dummy = new THREE.Object3D();
+    const spread = Math.min(18, Math.max(0.22, safeSize * 2.15));
+    for (let i = 0; i < totalCount; i++) {
+      const src = pts[i % pts.length];
+      const h1 = Math.sin(i * 41.91 + src.x * 37.3) * 43758.5453;
+      const h2 = Math.sin(i * 17.53 + src.y * 61.7) * 28461.1234;
+      const h3 = Math.sin(i * 63.17 + src.z * 23.9) * 19532.8765;
+      const r1 = (h1 - Math.floor(h1)) * 2 - 1;
+      const r2 = (h2 - Math.floor(h2)) * 2 - 1;
+      const r3 = (h3 - Math.floor(h3)) * 2 - 1;
+      const radialBoost = i % 5 === 0 ? 0.25 : 1;
+      dummy.position.set(
+        src.x + r1 * spread * radialBoost,
+        src.y + r2 * spread * radialBoost,
+        src.z + r3 * spread * radialBoost
+      );
+      dummy.rotation.set(r1 * Math.PI, r2 * Math.PI, r3 * Math.PI);
+      const sx = 0.35 + Math.abs(r1) * 1.15;
+      const sy = i % 3 === 0 ? sx * 1.65 : sx;
+      dummy.scale.set(sx, sy, sx * 0.85);
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+    if (stroke.rainbow) applyRainbowInstanceColors(inst, dropMat, totalCount);
+    return finalize(inst);
+  }
+
+  // --- 3. Instanced evenly-spaced modular 3D brushes (beads, cubes, links, rings, spikes, gems, arrows_3d, dashed, leaves) ---
   if (
     stroke.style === 'beads' ||
     stroke.style === 'cubes' ||
@@ -324,6 +358,7 @@ export function buildStrokeMesh(
     stroke.style === 'rings' ||
     stroke.style === 'spikes' ||
     stroke.style === 'gems' ||
+    stroke.style === 'arrows_3d' ||
     stroke.style === 'dashed' ||
     stroke.style === 'leaves'
   ) {
@@ -340,9 +375,11 @@ export function buildStrokeMesh(
                 ? 1.85
                 : stroke.style === 'gems'
                   ? 1.95
-                  : stroke.style === 'dashed'
-                    ? 3.1
-                    : 2.1;
+                  : stroke.style === 'arrows_3d'
+                    ? 2.45
+                    : stroke.style === 'dashed'
+                      ? 3.1
+                      : 2.1;
     const samples = samplePolylineEvenly(stroke.points, Math.max(0.08, safeSize * spacingMult), 130);
     const count = Math.max(1, samples.length);
 
@@ -369,6 +406,9 @@ export function buildStrokeMesh(
       geo.translate(0, Math.max(0.06, safeSize * 0.95), 0);
     } else if (stroke.style === 'gems') {
       geo = new THREE.IcosahedronGeometry(Math.max(0.045, safeSize * 0.62), 0);
+    } else if (stroke.style === 'arrows_3d') {
+      geo = new THREE.ConeGeometry(Math.max(0.045, safeSize * 0.56), Math.max(0.14, safeSize * 1.55), 4);
+      geo.rotateY(Math.PI * 0.25);
     } else if (stroke.style === 'dashed') {
       geo = new THREE.CapsuleGeometry(Math.max(0.02, radius * 0.72), Math.max(0.06, safeSize * 1.15), 6, 10);
     } else {
@@ -421,6 +461,10 @@ export function buildStrokeMesh(
         dummy.rotateY(i * 0.85);
         dummy.rotateX((i % 2 === 0 ? 1 : -1) * 0.28);
         dummy.scale.set(0.88 + (i % 3) * 0.18, 1.15 + (i % 2) * 0.22, 0.88 + (i % 3) * 0.14);
+      } else if (stroke.style === 'arrows_3d') {
+        q.setFromUnitVectors(up, tVec);
+        dummy.quaternion.copy(q);
+        dummy.scale.set(0.95, 1.12, 0.95);
       } else if (stroke.style === 'dashed') {
         q.setFromUnitVectors(up, tVec);
         dummy.quaternion.copy(q);
@@ -634,6 +678,64 @@ export function buildStrokeMesh(
     return finalize(new THREE.Mesh(nonIdx, starMat));
   }
 
+  // --- 6d. Scalloped flat ribbon whose width ripples rhythmically ---
+  if (stroke.style === 'scallop_ribbon') {
+    const samples =
+      pts.length === 1
+        ? null
+        : new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5).getPoints(
+            Math.min(200, Math.max(pts.length * 3, 28))
+          );
+    if (!samples || samples.length < 2) {
+      const g = new THREE.SphereGeometry(Math.max(0.04, safeSize * 0.55), 10, 8);
+      if (pts[0]) g.translate(pts[0].x, pts[0].y, pts[0].z);
+      if (stroke.rainbow) applyRainbowVertexColors(g);
+      return finalize(new THREE.Mesh(g, makeMat(matMode, Boolean(stroke.rainbow))));
+    }
+    const count = samples.length;
+    const positions = new Float32Array(count * 2 * 3);
+    const indices: number[] = [];
+    const baseNormal = stroke.normal
+      ? new THREE.Vector3(stroke.normal[0], stroke.normal[1], stroke.normal[2]).normalize()
+      : getLayerNormal(layer);
+    const tangent = new THREE.Vector3();
+    const side = new THREE.Vector3();
+    const fallbackN = new THREE.Vector3(0, 1, 0);
+    const halfBase = Math.max(0.03, safeSize * 0.62);
+    for (let i = 0; i < count; i++) {
+      const curr = samples[i];
+      if (i === 0) tangent.subVectors(samples[1], curr);
+      else if (i === count - 1) tangent.subVectors(curr, samples[count - 2]);
+      else tangent.subVectors(samples[i + 1], samples[i - 1]);
+      if (tangent.lengthSq() < 1e-8) tangent.set(1, 0, 0);
+      tangent.normalize();
+      side.crossVectors(tangent, baseNormal);
+      if (side.lengthSq() < 1e-6) side.crossVectors(tangent, fallbackN);
+      side.normalize();
+      const t = i / (count - 1);
+      const scallop = 0.55 + Math.abs(Math.sin(t * Math.PI * 10)) * 0.78;
+      const endFade = stroke.tapered && count >= 4 ? 0.25 + 0.75 * Math.min(1, Math.min(t, 1 - t) * 5) : 1;
+      const hw = halfBase * scallop * endFade;
+      const base = i * 6;
+      positions[base] = curr.x + side.x * hw;
+      positions[base + 1] = curr.y + side.y * hw;
+      positions[base + 2] = curr.z + side.z * hw;
+      positions[base + 3] = curr.x - side.x * hw;
+      positions[base + 4] = curr.y - side.y * hw;
+      positions[base + 5] = curr.z - side.z * hw;
+    }
+    for (let i = 0; i < count - 1; i++) {
+      const a = i * 2;
+      indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    const scalGeo = new THREE.BufferGeometry();
+    scalGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    scalGeo.setIndex(indices);
+    scalGeo.computeVertexNormals();
+    if (stroke.rainbow) applyRainbowVertexColors(scalGeo);
+    return finalize(new THREE.Mesh(scalGeo, makeMat(matMode, Boolean(stroke.rainbow))));
+  }
+
   // --- 7. Volumetric tubes & faceted prisms ---
   let geo: THREE.BufferGeometry;
   let mat: THREE.Material;
@@ -642,7 +744,8 @@ export function buildStrokeMesh(
     stroke.style === 'tube' ||
     stroke.style === 'spiral' ||
     stroke.style === 'square_tube' ||
-    stroke.style === 'triangle_tube'
+    stroke.style === 'triangle_tube' ||
+    stroke.style === 'hex_tube'
   ) {
     const useRaw =
       stroke.style === 'spiral'
@@ -650,11 +753,20 @@ export function buildStrokeMesh(
         : stroke.points;
     const tubeRadius = stroke.style === 'spiral' ? Math.max(0.014, radius * 0.52) : radius;
     const radialSegs =
-      stroke.style === 'square_tube' ? 4 : stroke.style === 'triangle_tube' ? 3 : 8;
-    const faceted = stroke.style === 'square_tube' || stroke.style === 'triangle_tube';
+      stroke.style === 'square_tube'
+        ? 4
+        : stroke.style === 'triangle_tube'
+          ? 3
+          : stroke.style === 'hex_tube'
+            ? 6
+            : 8;
+    const faceted =
+      stroke.style === 'square_tube' ||
+      stroke.style === 'triangle_tube' ||
+      stroke.style === 'hex_tube';
     geo = buildTubeGeometryFromPoints(useRaw, tubeRadius, radialSegs, faceted);
     if (stroke.rainbow) applyRainbowVertexColors(geo);
-    mat = makeMat(matMode);
+    mat = makeMat(stroke.style === 'hex_tube' ? stroke.materialMode || 'metallic' : matMode);
   } else if (stroke.style === 'line' && pts.length === 2) {
     const start = pts[0];
     const end = pts[1];

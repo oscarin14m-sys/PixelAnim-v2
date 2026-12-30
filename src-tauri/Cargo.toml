@@ -1,6 +1,6 @@
 [package]
 name = "pixelanim-studio"
-version = "0.77.0"
+version = "0.78.0"
 description = "PixelAnim Studio — Ilustración, Pixel Art, Animación Keyframes y Estudio 3D"
 authors = ["PixelAnim Studio"]
 edition = "2021"

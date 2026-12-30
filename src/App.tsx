@@ -133,7 +133,7 @@ function AppShell() {
           JSON.stringify(
             {
               app: 'PixelAnim Studio',
-              version: '0.77',
+              version: '0.78',
               exportedAt: new Date().toISOString(),
               projectCount: projects.length,
             },
@@ -155,7 +155,7 @@ function AppShell() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `PixelAnim_Backup_v0.77_${new Date().toISOString().slice(0, 10)}.zip`;
+    a.download = `PixelAnim_Backup_v0.78_${new Date().toISOString().slice(0, 10)}.zip`;
     a.click();
     URL.revokeObjectURL(url);
     showToast(`Respaldo ZIP exportado (${projects.length} obras)`);

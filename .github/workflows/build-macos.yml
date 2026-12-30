@@ -1,0 +1,42 @@
+name: Build macOS (DMG)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  macos-dmg:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/public/assets/aistudio/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install dependencies (with macOS native bindings)
+        run: |
+          rm -f package-lock.json
+          npm install --no-audit --no-fund --legacy-peer-deps
+      - name: Verify TypeScript and unit tests
+        run: |
+          npm run lint
+          npx --yes tsx --test src/utils/studio.test.ts
+      - name: Generate native macOS icons
+        run: npx @tauri-apps/cli@2 icon src-tauri/icons/icon.png
+      - name: Build macOS DMG
+        run: npx @tauri-apps/cli@2 build --bundles dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PixelAnim-Studio-macOS-DMG
+          path: src-tauri/target/release/bundle/dmg/*.dmg
+          if-no-files-found: error

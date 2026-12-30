@@ -27,6 +27,7 @@ export const BRUSHES: BrushDef[] = [
   { id: 'silkink', name: 'Tinta Seda', cat: 'Entintado', soft: true, description: 'Trazo ultra fluido y continuo con borde sedoso', isNew: true },
   { id: 'techpen', name: 'Tiralíneas Pro', cat: 'Entintado', soft: true, description: 'Punta calibrada de precisión constante para planos y manga', isNew: true },
   { id: 'bristleink', name: 'Cerdas Tinta', cat: 'Entintado', soft: false, description: 'Pincel chino de cerdas separadas con variación orgánica', isNew: true },
+  { id: 'halftonepen', name: 'Pluma Halftone', cat: 'Entintado', soft: false, description: 'Núcleo de tinta negra rodeado de trama de puntos cómic', isNew: true },
 
   // Pintura
   { id: 'airbrush', name: 'Aerógrafo', cat: 'Pintura', soft: true, description: 'Difuminado suave para luces y gradientes' },
@@ -53,6 +54,7 @@ export const BRUSHES: BrushDef[] = [
   { id: 'goldleaf', name: 'Pan de Oro', cat: 'Pintura', soft: false, description: 'Laminillas metálicas doradas con reflejos especulares', isNew: true },
   { id: 'glassglow', name: 'Cristal Luminoso', cat: 'Pintura', soft: true, description: 'Trazo vítreo translúcido con reflejo especular y halo', isNew: true },
   { id: 'neonfire', name: 'Fuego Neón', cat: 'Pintura', soft: true, description: 'Llama viva con núcleo incandescente y estela de calor', isNew: true },
+  { id: 'oilcollage', name: 'Óleo Brocha Viva', cat: 'Pintura', soft: false, description: 'Brocha ancha con estrías de óleo espeso y borde vivo estilo collage', isNew: true },
 
   // Texturas
   { id: 'cloud', name: 'Nube / Neblina', cat: 'Texturas', soft: true, description: 'Volumen atmosférico con múltiples motas suaves' },
@@ -79,6 +81,7 @@ export const BRUSHES: BrushDef[] = [
   { id: 'lightning', name: 'Rayo Eléctrico', cat: 'Texturas', soft: false, description: 'Arco voltaico ramificado con núcleo incandescente', isNew: true },
   { id: 'confetti', name: 'Confeti / Pétalos', cat: 'Texturas', soft: false, description: 'Láminas multicolores girando suavemente en el aire', isNew: true },
   { id: 'constellation', name: 'Constelación', cat: 'Texturas', soft: false, description: 'Nodos estelares unidos por finas líneas luminosas', isNew: true },
+  { id: 'inksplatter', name: 'Salpicadura Tinta', cat: 'Texturas', soft: false, description: 'Gotas expresivas y motas de tinta proyectadas alrededor del trazo', isNew: true },
 
   // Pixel Art
   { id: 'pixel', name: 'Pixel 1:1', cat: 'Pixel Art', soft: false, description: 'Píxel exacto sin antialiasing' },
@@ -97,6 +100,7 @@ export const BRUSHES: BrushDef[] = [
   { id: 'pixelglow', name: 'Pixel Neón', cat: 'Pixel Art', soft: false, description: 'Píxel exacto con halo luminoso estilo arcade', isNew: true },
   { id: 'pixeldiamond', name: 'Rombo Pixel', cat: 'Pixel Art', soft: false, description: 'Sello geométrico en diamante nítido sin antialiasing', isNew: true },
   { id: 'pixelchain', name: 'Cadena Pixel 1:1', cat: 'Pixel Art', soft: false, description: 'Eslabones pixelados alineados a rejilla para bordes y adornos', isNew: true },
+  { id: 'pixelarrow', name: 'Flecha Pixel', cat: 'Pixel Art', soft: false, description: 'Sello direccional de flecha pixelada alineada al ángulo del trazo', isNew: true },
 
   // Borradores
   { id: 'softeraser', name: 'Goma Suave', cat: 'Borradores', soft: true, description: 'Borrado difuminado progresivo' },

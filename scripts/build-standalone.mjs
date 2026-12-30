@@ -6,7 +6,7 @@ const rootDir = process.cwd();
 const distDir = path.join(rootDir, 'dist');
 const distAssetsDir = path.join(distDir, 'assets');
 const publicDir = path.join(rootDir, 'public');
-const outputFileName = 'PixelAnim_0.77.html';
+const outputFileName = 'PixelAnim_0.78.html';
 
 function readCompiledCss() {
   if (!fs.existsSync(distAssetsDir)) {
@@ -39,6 +39,9 @@ async function bundleProductionIife() {
     },
     alias: {
       '@': rootDir,
+    },
+    loader: {
+      '.png': 'dataurl',
     },
     plugins: [
       {
@@ -78,6 +81,15 @@ async function main() {
     /<link[^>]+rel="stylesheet"[^>]+href="\.?\/assets\/[^"]+\.css"[^>]*>\s*/gi,
     ''
   );
+  // Inline app icon for offline file:// standalone usage
+  const appLogoPath = path.join(rootDir, 'src', 'assets', 'app-logo.png');
+  if (fs.existsSync(appLogoPath)) {
+    const iconDataUrl = `data:image/png;base64,${fs.readFileSync(appLogoPath).toString('base64')}`;
+    html = html.replace(
+      /<link\s+rel="icon"[^>]*href="\/icon\.png"[^>]*\/?>/i,
+      `<link rel="icon" type="image/png" href="${iconDataUrl}" />`
+    );
+  }
 
   // Also remove external font preconnect tags if offline? No, keep fonts safely:
   // Browsers load them when online and fall back silently when offline on file://.

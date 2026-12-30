@@ -1,9 +1,9 @@
-const CACHE_NAME = 'pixelanim-studio-v0.77';
+const CACHE_NAME = 'pixelanim-studio-v0.78';
 const APP_SHELL = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/icon.svg',
+  '/icon.png',
   '/pwa-192x192.png',
   '/pwa-512x512.png',
   '/pwa-maskable-512x512.png',

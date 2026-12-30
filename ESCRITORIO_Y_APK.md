@@ -1,9 +1,9 @@
-# PixelAnim Studio v0.77 — Escritorio (Windows / macOS / Linux) y Android (.apk)
+# PixelAnim Studio v0.78 — Escritorio (Windows / macOS / Linux) y Android (.apk)
 
 Todo el código de la app (interfaz, Pixel Art, Normal HD, Keyframes y Estudio 3D) **se mantiene idéntico** y ahora está listo en tres formatos a la vez:
 
 1. **Web / App instalable (PWA)** — funciona aquí mismo y cualquier usuario puede instalarla desde Chrome, Edge o Safari (**Menú → Instalar app**).
-2. **Archivo único sin conexión** — `PixelAnim_0.77.html` (abre con doble clic sin servidor).
+2. **Archivo único sin conexión** — `PixelAnim_0.78.html` (abre con doble clic sin servidor).
 3. **App nativa con Tauri v2 + Rust** (`src-tauri/`) — genera instaladores `.exe`/`.msi`, `.dmg`, `.AppImage`/`.deb` y **`.apk` para Android**, con soporte nativo de caché de bloques (*tiles*) en disco SSD para lienzos gigantes.
 
 ## Cómo compilar los instaladores en tu PC
@@ -30,10 +30,13 @@ El archivo `.apk` quedará en:
 
 ## Compilar en la nube sin instalar Rust ni Android Studio
 
-Sube el proyecto a **GitHub** y ejecuta el workflow incluido en:
-`.github/workflows/build-desktop-android.yml`
+Sube el proyecto a **GitHub** y ejecuta cualquiera de los 4 flujos independientes incluidos en `.github/workflows/`:
+- `build-windows.yml` — Instaladores Windows (`.exe` y `.msi`)
+- `build-android.yml` — APK de Android (`.apk`)
+- `build-linux.yml` — Linux (`.AppImage` y `.deb`)
+- `build-macos.yml` — macOS (`.dmg`)
 
-Desde la pestaña **Actions** podrás descargar los instaladores de Windows, macOS, Linux y el **APK de Android** ya compilados.
+Desde la pestaña **Actions** podrás ejecutar cada plataforma por separado (o publicar un tag `v*` para compilar las 4 a la vez).
 
 ## Cómo avisar a los usuarios que hay una actualización pendiente
 

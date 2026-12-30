@@ -41,24 +41,28 @@ export type Scene3DBrushId =
   | 'double_ribbon'
   | 'zigzag'
   | 'twisted_ribbon'
+  | 'scallop_ribbon'
   | 'tube'
   | 'spiral'
   | 'dna'
   | 'square_tube'
   | 'triangle_tube'
   | 'star_tube'
+  | 'hex_tube'
   | 'beads'
   | 'cubes'
   | 'links'
   | 'rings'
   | 'spikes'
   | 'gems'
+  | 'arrows_3d'
   | 'sparkles'
   | 'spray'
   | 'braid'
   | 'dashed'
   | 'leaves'
-  | 'petals';
+  | 'petals'
+  | 'splatter_3d';
 
 export type Scene3DBrushCategory = 'cintas' | 'volumen' | 'modulos' | 'fx';
 
@@ -83,37 +87,41 @@ export const SCENE_3D_BRUSH_CATEGORIES: { id: 'all' | Scene3DBrushCategory; labe
 ];
 
 export const SCENE_3D_BRUSHES: Scene3DBrushPreset[] = [
-  // Cintas y planos (6)
+  // Cintas y planos (7)
   { id: 'ribbon', name: 'Cinta 3D', shortName: 'Cinta', category: 'cintas', description: 'Cinta plana suave con puntas finas', taperedDefault: true, defaultMaterial: 'standard', minStepSq: 0.004 },
   { id: 'calligraphy', name: 'Pluma Bisel', shortName: 'Bisel', category: 'cintas', description: 'Trazo caligráfico ancho en ángulo', taperedDefault: true, defaultMaterial: 'standard', minStepSq: 0.004 },
   { id: 'wave', name: 'Ola 3D', shortName: 'Ola', category: 'cintas', description: 'Cinta sinusoidal ondulante en el aire', taperedDefault: false, defaultMaterial: 'standard', minStepSq: 0.004 },
   { id: 'double_ribbon', name: 'Doble Cinta', shortName: 'Doble', category: 'cintas', description: 'Dos cintas paralelas en armonía', taperedDefault: true, defaultMaterial: 'standard', minStepSq: 0.004 },
   { id: 'zigzag', name: 'Zig-Zag', shortName: 'ZigZag', category: 'cintas', description: 'Cinta en picos angulares de rayo', taperedDefault: false, defaultMaterial: 'standard', minStepSq: 0.006 },
   { id: 'twisted_ribbon', name: 'Hélice Plana', shortName: 'Torsión', category: 'cintas', description: 'Cinta escultórica que gira 360° a lo largo del trazo', taperedDefault: true, defaultMaterial: 'metallic', minStepSq: 0.004 },
+  { id: 'scallop_ribbon', name: 'Cinta Festón', shortName: 'Festón', category: 'cintas', description: 'Cinta con bordes ondulados rítmicos estilo pincel vivo', taperedDefault: true, defaultMaterial: 'standard', minStepSq: 0.004 },
 
-  // Volumen y tubos (6)
+  // Volumen y tubos (7)
   { id: 'tube', name: 'Tubo 3D', shortName: 'Tubo', category: 'volumen', description: 'Cilindro volumétrico suave y redondo', taperedDefault: false, defaultMaterial: 'standard', minStepSq: 0.004 },
   { id: 'spiral', name: 'Espiral 3D', shortName: 'Espiral', category: 'volumen', description: 'Hélice 3D que gira sobre el trazo', taperedDefault: false, defaultMaterial: 'standard', minStepSq: 0.004 },
   { id: 'dna', name: 'Doble Hélice', shortName: 'ADN', category: 'volumen', description: 'Dos hélices entrelazadas con puentes', taperedDefault: false, defaultMaterial: 'metallic', minStepSq: 0.005 },
   { id: 'square_tube', name: 'Barra 4L', shortName: 'Barra', category: 'volumen', description: 'Viga prismática de 4 caras planas', taperedDefault: false, defaultMaterial: 'standard', minStepSq: 0.005 },
   { id: 'triangle_tube', name: 'Prisma 3L', shortName: 'Prisma', category: 'volumen', description: 'Perfil triangular biselado estilizado', taperedDefault: false, defaultMaterial: 'standard', minStepSq: 0.005 },
   { id: 'star_tube', name: 'Estrella 3D', shortName: 'Estrella', category: 'volumen', description: 'Tubo extruido con perfil facetado de estrella', taperedDefault: false, defaultMaterial: 'emissive', minStepSq: 0.005 },
+  { id: 'hex_tube', name: 'Hexágono 6L', shortName: 'Hexág.', category: 'volumen', description: 'Conducto hexagonal facetado de 6 caras limpias', taperedDefault: false, defaultMaterial: 'metallic', minStepSq: 0.005 },
 
-  // Cadenas y módulos (6)
+  // Cadenas y módulos (7)
   { id: 'beads', name: 'Perlas 3D', shortName: 'Perlas', category: 'modulos', description: 'Esferas brillantes en sarta uniforme', taperedDefault: false, defaultMaterial: 'metallic', minStepSq: 0.01 },
   { id: 'cubes', name: 'Vóxel Cubo', shortName: 'Vóxel', category: 'modulos', description: 'Cubos sólidos estilo escultura vóxel', taperedDefault: false, defaultMaterial: 'standard', minStepSq: 0.012 },
   { id: 'links', name: 'Cadena 3D', shortName: 'Cadena', category: 'modulos', description: 'Eslabones metálicos entrelazados', taperedDefault: false, defaultMaterial: 'metallic', minStepSq: 0.012 },
   { id: 'rings', name: 'Anillos 3D', shortName: 'Anillos', category: 'modulos', description: 'Aros huecos alineados al recorrido', taperedDefault: false, defaultMaterial: 'metallic', minStepSq: 0.01 },
   { id: 'spikes', name: 'Cristales', shortName: 'Cristal', category: 'modulos', description: 'Púas y conos facetados en abanico', taperedDefault: false, defaultMaterial: 'glass', minStepSq: 0.012 },
   { id: 'gems', name: 'Gemas 3D', shortName: 'Gemas', category: 'modulos', description: 'Icosaedros facetados con brillo cristalino', taperedDefault: false, defaultMaterial: 'glass', minStepSq: 0.012 },
+  { id: 'arrows_3d', name: 'Flechas 3D', shortName: 'Flechas', category: 'modulos', description: 'Conos direccionales alineados al sentido del trazo', taperedDefault: false, defaultMaterial: 'standard', minStepSq: 0.012 },
 
-  // FX y orgánicos (6)
+  // FX y orgánicos (7)
   { id: 'sparkles', name: 'Chispas', shortName: 'Chispas', category: 'fx', description: 'Gemas octaedro brillantes flotantes', taperedDefault: false, defaultMaterial: 'emissive', minStepSq: 0.06, isScatter: true },
   { id: 'spray', name: 'Aerosol 3D', shortName: 'Aerosol', category: 'fx', description: 'Nube volumétrica de esferas suaves', taperedDefault: false, defaultMaterial: 'standard', minStepSq: 0.04, isScatter: true },
   { id: 'braid', name: 'Trenza 3D', shortName: 'Trenza', category: 'fx', description: 'Tres cabos tejidos en espiral 3D', taperedDefault: false, defaultMaterial: 'standard', minStepSq: 0.006 },
   { id: 'dashed', name: 'Guiones 3D', shortName: 'Guiones', category: 'fx', description: 'Cápsulas espaciadas en línea punteada', taperedDefault: false, defaultMaterial: 'standard', minStepSq: 0.01 },
   { id: 'leaves', name: 'Hojas 3D', shortName: 'Hojas', category: 'fx', description: 'Pétalos y hojas alternados en el tallo', taperedDefault: false, defaultMaterial: 'standard', minStepSq: 0.012 },
   { id: 'petals', name: 'Pétalos 3D', shortName: 'Pétalos', category: 'fx', description: 'Lluvia flotante de pétalos curvados orgánicos', taperedDefault: false, defaultMaterial: 'standard', minStepSq: 0.045, isScatter: true },
+  { id: 'splatter_3d', name: 'Salpicadura 3D', shortName: 'Salpic.', category: 'fx', description: 'Gotas orgánicas flotantes proyectadas en 3D', taperedDefault: false, defaultMaterial: 'standard', minStepSq: 0.04, isScatter: true },
 ];
 
 export function getScene3DBrushById(id?: string): Scene3DBrushPreset {
@@ -216,7 +224,7 @@ export interface Scene3DConfig {
   magneticSnap?: boolean;
   /** #32 Optional Bloom post-processing */
   bloomEnabled?: boolean;
-  /** v0.70 Active 3D brush preset ID (20 distinct brushes) */
+  /** v0.78 Active 3D brush preset ID (28 distinct brushes) */
   activeBrushStyle?: Scene3DBrushId;
 }
 

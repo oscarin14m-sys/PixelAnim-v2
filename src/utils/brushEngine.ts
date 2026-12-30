@@ -1438,6 +1438,116 @@ export function stampBrushPoint(
         ctx.fillRect(cx - r + 1, cy - r + 1, 1, 1);
         break;
       }
+      case 'halftonepen': {
+        // Bold comic ink core bordered by a rhythmic diagonal halftone dot matrix
+        const r = Math.max(2, bs * 0.48);
+        ctx.fillStyle = activeColor;
+        ctx.beginPath();
+        ctx.arc(x, y, r * 0.68, 0, Math.PI * 2);
+        ctx.fill();
+        const dotStep = Math.max(2.6, bs * 0.24);
+        const dotR = Math.max(0.7, dotStep * 0.34);
+        const outerR = Math.max(r + dotStep, bs * 0.92);
+        const startX = Math.floor((x - outerR) / dotStep) * dotStep;
+        const startY = Math.floor((y - outerR) / dotStep) * dotStep;
+        for (let gy = startY; gy <= y + outerR; gy += dotStep) {
+          const rowShift = (Math.round(gy / dotStep) & 1) * (dotStep * 0.5);
+          for (let gx = startX; gx <= x + outerR; gx += dotStep) {
+            const dx = gx + rowShift - x;
+            const dy = gy - y;
+            const dist = Math.hypot(dx, dy);
+            if (dist >= r * 0.5 && dist <= outerR) {
+              const falloff = 1 - (dist - r * 0.5) / Math.max(1, outerR - r * 0.5);
+              ctx.globalAlpha = opts.opacity * (0.35 + falloff * 0.55);
+              ctx.beginPath();
+              ctx.arc(gx + rowShift, gy, dotR * (0.45 + falloff * 0.55), 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+        break;
+      }
+      case 'oilcollage': {
+        // Vivid wide impasto brush stroke with ridged oil bristles and crisp highlight edge
+        const ang = opts.strokeAngle ?? 0;
+        const w = Math.max(4, bs * 1.15);
+        const h = Math.max(2.5, bs * 0.55);
+        const ridges = Math.max(5, Math.min(11, Math.round(bs * 0.42)));
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(ang);
+        ctx.fillStyle = activeColor;
+        ctx.globalAlpha = opts.opacity * 0.88;
+        ctx.fillRect(-h / 2, -w / 2, h, w);
+        for (let i = 0; i < ridges; i++) {
+          const t = ridges > 1 ? i / (ridges - 1) - 0.5 : 0;
+          const ry = t * (w * 0.92);
+          const rh = Math.max(0.8, (w / ridges) * 0.62);
+          const jit = (Math.random() - 0.5) * h * 0.35;
+          const bright = i % 2 === 0 ? 28 : -24;
+          ctx.fillStyle = `rgb(${Math.max(0, Math.min(255, rgb.r + bright))},${Math.max(0, Math.min(255, rgb.g + bright))},${Math.max(0, Math.min(255, rgb.b + bright))})`;
+          ctx.globalAlpha = opts.opacity * (0.62 + Math.random() * 0.34);
+          ctx.fillRect(-h / 2 + jit, ry - rh / 2, h * (0.85 + Math.random() * 0.35), rh);
+        }
+        // Crisp impasto specular ridge along top edge
+        ctx.fillStyle = `rgba(255,255,255,${Math.min(0.42, opts.opacity * 0.28).toFixed(3)})`;
+        ctx.fillRect(-h / 2, -w / 2, h, Math.max(0.9, w * 0.1));
+        ctx.restore();
+        break;
+      }
+      case 'inksplatter': {
+        // Dynamic directional ink droplets & fine radial flicks around stroke core
+        const coreR = Math.max(1.2, bs * 0.32);
+        ctx.fillStyle = activeColor;
+        ctx.beginPath();
+        ctx.arc(x, y, coreR, 0, Math.PI * 2);
+        ctx.fill();
+        const drops = Math.max(4, Math.min(12, Math.round(bs * 0.55)));
+        const maxDist = Math.max(4, bs * 1.45);
+        for (let i = 0; i < drops; i++) {
+          const theta = Math.random() * Math.PI * 2;
+          const dist = coreR * 0.7 + Math.pow(Math.random(), 1.35) * maxDist;
+          const dr = Math.max(0.6, bs * (0.06 + Math.random() * 0.18) * (1 - dist / (maxDist * 1.5)));
+          const dx = x + Math.cos(theta) * dist;
+          const dy = y + Math.sin(theta) * dist;
+          ctx.globalAlpha = opts.opacity * (0.62 + Math.random() * 0.38);
+          ctx.beginPath();
+          if (Math.random() > 0.65) {
+            ctx.ellipse(dx, dy, dr * 1.65, dr * 0.72, theta, 0, Math.PI * 2);
+          } else {
+            ctx.arc(dx, dy, dr, 0, Math.PI * 2);
+          }
+          ctx.fill();
+        }
+        break;
+      }
+      case 'pixelarrow': {
+        // Crisp 1:1 grid-snapped directional arrow stamp snapped to 4 cardinal directions
+        const r = Math.max(2, Math.round(bs * 0.58));
+        const cx = Math.floor(px);
+        const cy = Math.floor(py);
+        const ang = opts.strokeAngle ?? 0;
+        const snapped = ((Math.round(ang / (Math.PI * 0.5)) % 4) + 4) % 4; // 0=R,1=D,2=L,3=U
+        const putPx = (lx: number, ly: number) => {
+          let rx = lx;
+          let ry = ly;
+          if (snapped === 1) { rx = -ly; ry = lx; }
+          else if (snapped === 2) { rx = -lx; ry = -ly; }
+          else if (snapped === 3) { rx = ly; ry = -lx; }
+          ctx.fillRect(cx + rx, cy + ry, 1, 1);
+        };
+        ctx.fillStyle = activeColor;
+        // Shaft
+        for (let lx = -r; lx <= r; lx++) {
+          putPx(lx, 0);
+        }
+        // Arrowhead chevron
+        for (let d = 1; d <= Math.max(1, Math.min(r, 4)); d++) {
+          putPx(r - d, -d);
+          putPx(r - d, d);
+        }
+        break;
+      }
       default:
         ctx.fillRect(px - half, py - half, Math.max(1, bs), Math.max(1, bs));
     }
@@ -1533,6 +1643,14 @@ function getBrushStepFactor(brushId: string, baseFactor: number): number {
       return 0.72;
     case 'pixelchain':
       return 1.18;
+    case 'halftonepen':
+      return 0.36;
+    case 'oilcollage':
+      return 0.25;
+    case 'inksplatter':
+      return 0.72;
+    case 'pixelarrow':
+      return 0.95;
     default:
       return baseFactor;
   }

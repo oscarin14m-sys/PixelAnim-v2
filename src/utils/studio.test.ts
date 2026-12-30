@@ -836,7 +836,8 @@ test('v0.59 emits full semantic theme vars, removes all !important rules, and en
   assert.equal(html.includes('user-scalable=no'), false, 'viewport must not disable user scaling');
   assert.ok(html.includes('name="theme-color"'), 'index.html must define theme-color');
   assert.ok(html.includes('name="apple-mobile-web-app-capable"'), 'index.html must define apple-mobile-web-app-capable');
-  assert.ok(html.includes('data:image/svg+xml'), 'index.html must embed an SVG Data URI icon');
+  assert.ok(html.includes('href="/icon.png"'), 'index.html must reference local /icon.png icon');
+  assert.ok(html.includes('href="/apple-touch-icon.png"'), 'index.html must reference /apple-touch-icon.png');
 });
 
 import { extractDominantPalette } from './color';
@@ -1567,19 +1568,22 @@ test('Suite Pro extras & 3D Pro engines: Bezier, Ruler, Easing, Audio, BoneRig, 
   assert.equal(parsed.children.length, 1);
 });
 
-test('ships 24 unique 3D brushes and 84 unique 2D brushes with valid Three.js meshes across standard, rainbow, and single-point paths', async () => {
+test('ships 28 unique 3D brushes and 88 unique 2D brushes with valid Three.js meshes across standard, rainbow, and single-point paths', async () => {
   const fs = await import('node:fs');
-  assert.equal(BRUSHES.length, 84);
-  assert.equal(new Set(BRUSHES.map((b) => b.id)).size, 84);
-  for (const id of ['techpen', 'bristleink', 'glassglow', 'neonfire', 'confetti', 'constellation', 'pixeldiamond', 'pixelchain']) {
+  assert.equal(BRUSHES.length, 88);
+  assert.equal(new Set(BRUSHES.map((b) => b.id)).size, 88);
+  for (const id of ['techpen', 'bristleink', 'halftonepen', 'glassglow', 'neonfire', 'oilcollage', 'confetti', 'constellation', 'inksplatter', 'pixeldiamond', 'pixelchain', 'pixelarrow']) {
     assert.ok(BRUSHES.some((b) => b.id === id), `Missing new 2D brush ${id}`);
   }
-  assert.equal(SCENE_3D_BRUSHES.length, 24);
+  assert.equal(SCENE_3D_BRUSHES.length, 28);
   const uniqueIds = new Set(SCENE_3D_BRUSHES.map((b) => b.id));
-  assert.equal(uniqueIds.size, 24);
+  assert.equal(uniqueIds.size, 28);
+  for (const id of ['scallop_ribbon', 'hex_tube', 'arrows_3d', 'splatter_3d']) {
+    assert.ok(SCENE_3D_BRUSHES.some((b) => b.id === id), `Missing new 3D brush ${id}`);
+  }
   assert.equal(SCENE_3D_BRUSH_CATEGORIES.length, 5); // all + 4 categories
   for (const cat of ['cintas', 'volumen', 'modulos', 'fx'] as const) {
-    assert.equal(SCENE_3D_BRUSHES.filter((b) => b.category === cat).length, 6);
+    assert.equal(SCENE_3D_BRUSHES.filter((b) => b.category === cat).length, 7);
   }
 
   // Verify default config stores valid activeBrushStyle
@@ -1663,9 +1667,9 @@ test('ships 24 unique 3D brushes and 84 unique 2D brushes with valid Three.js me
     disposeObject3D(objDot);
   }
 
-  // Verify standalone build script targets v0.77
+  // Verify standalone build script targets v0.78
   const buildScript = fs.readFileSync('scripts/build-standalone.mjs', 'utf8');
-  assert.ok(buildScript.includes("PixelAnim_0.77.html"));
+  assert.ok(buildScript.includes("PixelAnim_0.78.html"));
 });
 
 import {
@@ -1862,21 +1866,32 @@ test('desktop/APK migration: sparse 100K tile engine with LRU swap, off-thread f
   assert.ok(fs.existsSync('public/pwa-maskable-512x512.png'));
   assert.ok(fs.existsSync('public/apple-touch-icon.png'));
 
+  assert.ok(fs.existsSync('public/icon.png'));
+  assert.ok(fs.existsSync('src/assets/app-logo.png'));
+  assert.ok(fs.existsSync('src-tauri/icons/icon.ico'));
+
   const tauriConf = JSON.parse(fs.readFileSync('src-tauri/tauri.conf.json', 'utf8'));
-  assert.equal(tauriConf.version, '0.77.0');
+  assert.equal(tauriConf.version, '0.78.0');
   assert.equal(tauriConf.build.frontendDist, '../dist');
   assert.ok(fs.readFileSync('src-tauri/src/lib.rs', 'utf8').includes('mobile_entry_point'));
   assert.ok(fs.readFileSync('src-tauri/src/tile_store.rs', 'utf8').includes('sanitize_segment'));
   assert.ok(fs.existsSync('src-tauri/Cargo.toml'));
-  assert.ok(fs.existsSync('.github/workflows/build-desktop-android.yml'));
+  for (const wf of [
+    '.github/workflows/build-windows.yml',
+    '.github/workflows/build-android.yml',
+    '.github/workflows/build-linux.yml',
+    '.github/workflows/build-macos.yml',
+  ]) {
+    assert.ok(fs.existsSync(wf), `Missing workflow ${wf}`);
+  }
 });
 
 test('in-app update checker compares versions accurately and parses GitHub Releases or custom JSON', () => {
-  assert.equal(APP_VERSION, '0.77');
+  assert.equal(APP_VERSION, '0.78');
   assert.equal(normalizeVersionTag('v0.80'), '0.80');
-  assert.equal(compareVersions('0.80', '0.77'), 1);
-  assert.equal(compareVersions('0.77', '0.77'), 0);
-  assert.equal(compareVersions('0.70', '0.77'), -1);
+  assert.equal(compareVersions('0.80', '0.78'), 1);
+  assert.equal(compareVersions('0.78', '0.78'), 0);
+  assert.equal(compareVersions('0.70', '0.78'), -1);
   assert.equal(compareVersions('1.0.0', '0.99'), 1);
 
   const ghNew = parseUpdateCheckResponse(
@@ -1885,23 +1900,23 @@ test('in-app update checker compares versions accurately and parses GitHub Relea
       html_url: 'https://github.com/oscarin14m-sys/PixelAnim-v2/releases/tag/v0.80',
       body: 'Nuevos pinceles y mejoras 3D\nMás detalles',
     },
-    '0.77'
+    '0.78'
   );
   assert.ok(ghNew);
   assert.equal(ghNew.version, '0.80');
   assert.equal(ghNew.notes, 'Nuevos pinceles y mejoras 3D');
 
   // Equal, older, or empty array releases return null
-  assert.equal(parseUpdateCheckResponse([], '0.77'), null);
-  assert.equal(parseUpdateCheckResponse({ tag_name: 'v0.77' }, '0.77'), null);
-  assert.equal(parseUpdateCheckResponse({ tag_name: 'v0.70' }, '0.77'), null);
-  const ghArr = parseUpdateCheckResponse([{ tag_name: 'v0.85', html_url: 'https://github.com/oscarin14m-sys/PixelAnim-v2/releases/tag/v0.85' }], '0.77');
+  assert.equal(parseUpdateCheckResponse([], '0.78'), null);
+  assert.equal(parseUpdateCheckResponse({ tag_name: 'v0.78' }, '0.78'), null);
+  assert.equal(parseUpdateCheckResponse({ tag_name: 'v0.70' }, '0.78'), null);
+  const ghArr = parseUpdateCheckResponse([{ tag_name: 'v0.85', html_url: 'https://github.com/oscarin14m-sys/PixelAnim-v2/releases/tag/v0.85' }], '0.78');
   assert.ok(ghArr && ghArr.version === '0.85');
 
   // Custom itch.io / JSON payload works too
   const custom = parseUpdateCheckResponse(
     { version: '0.81', downloadUrl: 'https://example.itch.io/pixelanim', notes: 'Correcciones' },
-    '0.77'
+    '0.78'
   );
   assert.ok(custom);
   assert.equal(custom.downloadUrl, 'https://example.itch.io/pixelanim');
@@ -1909,13 +1924,14 @@ test('in-app update checker compares versions accurately and parses GitHub Relea
   // Unsafe URLs fall back safely to GitHub Releases page
   const unsafe = parseUpdateCheckResponse(
     { version: '0.90', downloadUrl: 'javascript:alert(1)' },
-    '0.77'
+    '0.78'
   );
   assert.ok(unsafe && unsafe.downloadUrl.startsWith('https://github.com/'));
 
-  // Tauri version stays aligned with APP_VERSION
+  // Tauri version stays aligned with APP_VERSION and CSP allows GitHub update checks
   const tauriConf = JSON.parse(fs.readFileSync('src-tauri/tauri.conf.json', 'utf8'));
   assert.ok(tauriConf.version.startsWith(APP_VERSION));
+  assert.ok(String(tauriConf.app?.security?.csp || '').includes('https://api.github.com'));
 });
 
 
