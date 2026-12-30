@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -257,7 +258,9 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
   const [color, setColor] = useState('#38bdf8');
   const [brushSize, setBrushSize] = useState(0.16);
   const [opacity, setOpacity] = useState(0.96);
-  const [inspectorOpen, setInspectorOpen] = useState(!isMobileUI);
+  const [inspectorOpen, setInspectorOpen] = useState(
+    () => !isMobileUI && (typeof window === 'undefined' || window.innerWidth >= 768)
+  );
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('brush');
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [cameraDistHud, setCameraDistHud] = useState<number>(SCENE_3D_DEFAULT_CAM_DIST);
@@ -1668,7 +1671,7 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
   const handleExportJson = () => {
     setExportMenuOpen(false);
     const blob = new Blob(
-      [JSON.stringify({ version: '0.75', type: 'scene3d', name: title, scene3d: config }, null, 2)],
+      [JSON.stringify({ version: '0.77', type: 'scene3d', name: title, scene3d: config }, null, 2)],
       { type: 'application/json' }
     );
     const url = URL.createObjectURL(blob);
@@ -2169,7 +2172,7 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
       />
 
       {/* Top Studio Header */}
-      <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[var(--studio-border)] bg-[var(--studio-panel)] px-2.5 sm:px-3">
+      <header className="relative z-40 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[var(--studio-border)] bg-[var(--studio-panel)] px-2.5 sm:px-3">
         <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
@@ -2194,7 +2197,7 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
               setTitle(e.target.value);
               persistProject(configRef.current, e.target.value);
             }}
-            className="w-24 sm:w-44 truncate rounded-md bg-transparent px-1.5 py-1 text-xs font-bold outline-none focus:bg-[var(--studio-surface)]"
+            className="hidden sm:block w-28 md:w-44 truncate rounded-md bg-transparent px-1.5 py-1 text-xs font-bold outline-none focus:bg-[var(--studio-surface)]"
             aria-label="Título del escenario 3D"
           />
         </div>
@@ -2249,7 +2252,7 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
                 updateConfig((prev) => ({ ...prev, planeDepthFollow: !prev.planeDepthFollow }))
               }
               title="Al acercarte dibujas más lejos; al alejarte dibujas más cerca"
-              className={`flex h-8 items-center gap-1 rounded-lg border px-2 text-[11px] font-bold transition ${
+              className={`hidden sm:flex h-8 items-center gap-1 rounded-lg border px-2 text-[11px] font-bold transition ${
                 config.planeDepthFollow
                   ? 'border-sky-400 bg-sky-500/20 text-sky-200'
                   : 'border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-muted)] hover:text-[var(--studio-text)]'
@@ -2265,7 +2268,7 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
               data-testid="btn-3d-parallax"
               onClick={() => updateConfig((prev) => ({ ...prev, parallaxAuto: !prev.parallaxAuto }))}
               title="Giro 360° automático del escenario"
-              className={`flex h-8 items-center gap-1 rounded-lg border px-2 text-[11px] font-bold transition ${
+              className={`hidden sm:flex h-8 items-center gap-1 rounded-lg border px-2 text-[11px] font-bold transition ${
                 config.parallaxAuto
                   ? 'border-violet-400 bg-violet-500/25 text-violet-200'
                   : 'border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-muted)] hover:text-[var(--studio-text)]'
@@ -2288,8 +2291,11 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
             </button>
             {exportMenuOpen && (
               <>
-                <div className="fixed inset-0 z-30" onClick={() => setExportMenuOpen(false)} />
-                <div className="absolute right-0 top-10 z-40 flex w-48 flex-col gap-1 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-panel)] p-1.5 shadow-2xl">
+                {createPortal(
+                  <div className="fixed inset-0 z-30" onClick={() => setExportMenuOpen(false)} />,
+                  document.body
+                )}
+                <div className="absolute right-0 top-10 z-50 flex w-48 flex-col gap-1 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-panel)] p-1.5 shadow-2xl">
                   <button
                     type="button"
                     onClick={handleExportPng}
@@ -2675,7 +2681,7 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
 
           {/* Subtle bottom gesture hint */}
           {!isMobileUI && (
-            <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-[var(--studio-border)] bg-[var(--studio-panel)]/90 px-3 py-1 text-[10px] text-[var(--studio-muted)] whitespace-nowrap">
+            <div className="hidden sm:block pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-[var(--studio-border)] bg-[var(--studio-panel)]/90 px-3 py-1 text-[10px] text-[var(--studio-muted)] whitespace-nowrap">
               {tool === 'wall'
                 ? 'Arrastra la pared para moverla · WASD/QE: recorrer escenario · Clic derecho: orbitar'
                 : `WASD/Flechas/QE: moverte · Clic derecho o Espacio: orbitar · Rueda: zoom${config.planeDepthFollow ? ' y alcance' : ''}`}
@@ -2688,7 +2694,9 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
           <aside
             data-testid="panel-3d-inspector"
             className={`z-30 flex flex-col border-l border-[var(--studio-border)] bg-[var(--studio-panel)] ${
-              isMobileUI ? 'absolute inset-y-0 right-0 w-72 shadow-2xl' : 'w-72 shrink-0'
+              isMobileUI
+                ? 'absolute inset-y-0 right-0 w-72 shadow-2xl'
+                : 'max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:shadow-2xl w-72 shrink-0'
             }`}
           >
             <div className="flex items-center gap-0.5 border-b border-[var(--studio-border)] p-1.5">
@@ -2715,22 +2723,20 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
                   <span>{tab.label}</span>
                 </button>
               ))}
-              {isMobileUI && (
-                <button
-                  type="button"
-                  onClick={() => setInspectorOpen(false)}
-                  aria-label="Cerrar panel"
-                  className="rounded-lg p-1.5 text-[var(--studio-muted)] hover:text-[var(--studio-text)]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setInspectorOpen(false)}
+                aria-label="Cerrar panel"
+                className={`${isMobileUI ? '' : 'md:hidden'} rounded-lg p-1.5 text-[var(--studio-muted)] hover:text-[var(--studio-text)]`}
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
 
             <div className="flex-1 overflow-y-auto p-3">
               {inspectorTab === 'brush' && (
                 <div className="flex flex-col gap-3.5">
-                  {/* 20-Brush 3D Catalog */}
+                  {/* 24-Brush 3D Catalog */}
                   <div className="flex flex-col gap-2 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-card-bg)] p-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-1.5 text-[11px] font-bold">
@@ -3136,34 +3142,51 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
                   </div>
 
                   {/* World Symmetry */}
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-3 gap-1.5">
                     <button
                       type="button"
+                      data-testid="btn-3d-panel-sym-x"
                       onClick={() =>
                         updateConfig((prev) => ({ ...prev, symmetryX: !prev.symmetryX }))
                       }
-                      className={`flex items-center justify-center gap-1.5 rounded-lg border py-2 text-[11px] font-bold ${
+                      className={`flex items-center justify-center gap-1 rounded-lg border py-2 text-[10px] font-bold ${
                         config.symmetryX
                           ? 'border-pink-400 bg-pink-500/20 text-pink-200'
                           : 'border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-muted)]'
                       }`}
                     >
-                      <FlipHorizontal2 className="h-3.5 w-3.5" />
-                      Espejo X
+                      <FlipHorizontal2 className="h-3.5 w-3.5 shrink-0" />
+                      <span>Espejo X</span>
                     </button>
                     <button
                       type="button"
+                      data-testid="btn-3d-panel-sym-y"
                       onClick={() =>
                         updateConfig((prev) => ({ ...prev, symmetryY: !prev.symmetryY }))
                       }
-                      className={`flex items-center justify-center gap-1.5 rounded-lg border py-2 text-[11px] font-bold ${
+                      className={`flex items-center justify-center gap-1 rounded-lg border py-2 text-[10px] font-bold ${
                         config.symmetryY
                           ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
                           : 'border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-muted)]'
                       }`}
                     >
-                      <FlipVertical2 className="h-3.5 w-3.5" />
-                      Espejo Y
+                      <FlipVertical2 className="h-3.5 w-3.5 shrink-0" />
+                      <span>Espejo Y</span>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="btn-3d-panel-sym-z"
+                      onClick={() =>
+                        updateConfig((prev) => ({ ...prev, symmetryZ: !prev.symmetryZ }))
+                      }
+                      className={`flex items-center justify-center gap-1 rounded-lg border py-2 text-[10px] font-bold ${
+                        config.symmetryZ
+                          ? 'border-amber-400 bg-amber-500/20 text-amber-200'
+                          : 'border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-muted)]'
+                      }`}
+                    >
+                      <span className="font-mono text-[11px] font-extrabold leading-none">Z</span>
+                      <span>Espejo Z</span>
                     </button>
                   </div>
                 </div>

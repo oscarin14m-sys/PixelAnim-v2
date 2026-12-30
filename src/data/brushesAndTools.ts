@@ -25,6 +25,8 @@ export const BRUSHES: BrushDef[] = [
   { id: 'brushstroke', name: 'Pincel Oriental', cat: 'Entintado', soft: false, description: 'Trazo caligráfico con punta afilada y textura de cerdas', isNew: true },
   { id: 'speedline', name: 'Línea Velocidad', cat: 'Entintado', soft: false, description: 'Trazo manga afilado con líneas cinéticas paralelas', isNew: true },
   { id: 'silkink', name: 'Tinta Seda', cat: 'Entintado', soft: true, description: 'Trazo ultra fluido y continuo con borde sedoso', isNew: true },
+  { id: 'techpen', name: 'Tiralíneas Pro', cat: 'Entintado', soft: true, description: 'Punta calibrada de precisión constante para planos y manga', isNew: true },
+  { id: 'bristleink', name: 'Cerdas Tinta', cat: 'Entintado', soft: false, description: 'Pincel chino de cerdas separadas con variación orgánica', isNew: true },
 
   // Pintura
   { id: 'airbrush', name: 'Aerógrafo', cat: 'Pintura', soft: true, description: 'Difuminado suave para luces y gradientes' },
@@ -49,6 +51,8 @@ export const BRUSHES: BrushDef[] = [
   { id: 'smokewisp', name: 'Humo / Velo', cat: 'Pintura', soft: false, description: 'Volutas translúcidas orgánicas para humo y niebla', isNew: true },
   { id: 'aurora', name: 'Aurora Boreal', cat: 'Pintura', soft: true, description: 'Cortina luminosa cian-esmeralda-violeta que fluye en pantalla', isNew: true },
   { id: 'goldleaf', name: 'Pan de Oro', cat: 'Pintura', soft: false, description: 'Laminillas metálicas doradas con reflejos especulares', isNew: true },
+  { id: 'glassglow', name: 'Cristal Luminoso', cat: 'Pintura', soft: true, description: 'Trazo vítreo translúcido con reflejo especular y halo', isNew: true },
+  { id: 'neonfire', name: 'Fuego Neón', cat: 'Pintura', soft: true, description: 'Llama viva con núcleo incandescente y estela de calor', isNew: true },
 
   // Texturas
   { id: 'cloud', name: 'Nube / Neblina', cat: 'Texturas', soft: true, description: 'Volumen atmosférico con múltiples motas suaves' },
@@ -73,6 +77,8 @@ export const BRUSHES: BrushDef[] = [
   { id: 'snowflakes', name: 'Copos de Nieve', cat: 'Texturas', soft: false, description: 'Cristales de nieve y escarcha helada con halo suave', isNew: true },
   { id: 'bubbles', name: 'Burbujas', cat: 'Texturas', soft: false, description: 'Esferas translúcidas con brillo especular realista', isNew: true },
   { id: 'lightning', name: 'Rayo Eléctrico', cat: 'Texturas', soft: false, description: 'Arco voltaico ramificado con núcleo incandescente', isNew: true },
+  { id: 'confetti', name: 'Confeti / Pétalos', cat: 'Texturas', soft: false, description: 'Láminas multicolores girando suavemente en el aire', isNew: true },
+  { id: 'constellation', name: 'Constelación', cat: 'Texturas', soft: false, description: 'Nodos estelares unidos por finas líneas luminosas', isNew: true },
 
   // Pixel Art
   { id: 'pixel', name: 'Pixel 1:1', cat: 'Pixel Art', soft: false, description: 'Píxel exacto sin antialiasing' },
@@ -89,6 +95,8 @@ export const BRUSHES: BrushDef[] = [
   { id: 'pixeliso', name: 'Bloque Isométrico', cat: 'Pixel Art', soft: false, description: 'Bloque pixelado 2x1 nítido para escenarios isométricos', isNew: true },
   { id: 'pixeltile', name: 'Ladrillo Pixel', cat: 'Pixel Art', soft: false, description: 'Sello de baldosa pixelada 3x2 con luz y sombra', isNew: true },
   { id: 'pixelglow', name: 'Pixel Neón', cat: 'Pixel Art', soft: false, description: 'Píxel exacto con halo luminoso estilo arcade', isNew: true },
+  { id: 'pixeldiamond', name: 'Rombo Pixel', cat: 'Pixel Art', soft: false, description: 'Sello geométrico en diamante nítido sin antialiasing', isNew: true },
+  { id: 'pixelchain', name: 'Cadena Pixel 1:1', cat: 'Pixel Art', soft: false, description: 'Eslabones pixelados alineados a rejilla para bordes y adornos', isNew: true },
 
   // Borradores
   { id: 'softeraser', name: 'Goma Suave', cat: 'Borradores', soft: true, description: 'Borrado difuminado progresivo' },

@@ -842,7 +842,7 @@ export const ShortcutsModal: React.FC<{ open: boolean; onClose: () => void }> = 
         <div className="flex items-center justify-between border-b border-[var(--studio-border)] pb-3">
           <h2 className="flex items-center gap-2 text-sm font-bold text-white">
             <Keyboard className="h-4 w-4 text-[var(--studio-accent)]" />
-            Controles y Atajos · v0.75
+            Controles y Atajos · v0.77
           </h2>
           <button
             type="button"

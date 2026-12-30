@@ -1280,6 +1280,164 @@ export function stampBrushPoint(
         }
         break;
       }
+      case 'techpen': {
+        // Precision calibrated drafting pen with crisp uniform circular nib
+        const r = Math.max(0.45, bs * 0.42);
+        ctx.fillStyle = activeColor;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        if (r >= 2.2) {
+          ctx.fillStyle = `rgba(${Math.min(255, rgb.r + 24)},${Math.min(255, rgb.g + 24)},${Math.min(255, rgb.b + 24)},${Math.min(1, opts.opacity * 0.25).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(x - r * 0.22, y - r * 0.22, r * 0.35, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        break;
+      }
+      case 'bristleink': {
+        // Expressive split-bristle ink brush fanning perpendicular to stroke direction
+        const ang = opts.strokeAngle ?? 0;
+        const nx = -Math.sin(ang);
+        const ny = Math.cos(ang);
+        const bristles = Math.max(4, Math.min(9, Math.round(bs * 0.45)));
+        const span = Math.max(2, bs * 0.92);
+        ctx.fillStyle = activeColor;
+        for (let i = 0; i < bristles; i++) {
+          const t = bristles > 1 ? i / (bristles - 1) - 0.5 : 0;
+          const jitter = (Math.random() - 0.5) * bs * 0.14;
+          const bx = x + nx * (t * span + jitter);
+          const by = y + ny * (t * span + jitter);
+          const bw = Math.max(0.7, bs * (0.14 + Math.random() * 0.1));
+          const bh = Math.max(0.9, bs * (0.28 + Math.random() * 0.18));
+          ctx.globalAlpha = opts.opacity * (0.68 + Math.random() * 0.32);
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.rotate(ang);
+          ctx.fillRect(-bh / 2, -bw / 2, bh, bw);
+          ctx.restore();
+        }
+        break;
+      }
+      case 'glassglow': {
+        // Translucent frosted glass stroke with specular crest and cool rim light
+        const gr = Math.max(2.2, bs * 0.62);
+        const gg = ctx.createRadialGradient(x - gr * 0.28, y - gr * 0.28, gr * 0.08, x, y, gr);
+        gg.addColorStop(0, `rgba(255,255,255,${Math.min(0.92, opts.opacity * 0.85).toFixed(3)})`);
+        gg.addColorStop(0.38, `rgba(${Math.min(255, rgb.r + 55)},${Math.min(255, rgb.g + 55)},${Math.min(255, rgb.b + 55)},${(opts.opacity * 0.46).toFixed(3)})`);
+        gg.addColorStop(0.84, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * 0.52).toFixed(3)})`);
+        gg.addColorStop(1, `rgba(${rgb.r},${rgb.g},${rgb.b},0)`);
+        ctx.fillStyle = gg;
+        ctx.beginPath();
+        ctx.arc(x, y, gr, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
+      case 'neonfire': {
+        // Layered glowing flame plume shifting from hot white core to ember rim
+        const fr = Math.max(2.8, bs * 0.78);
+        const shift = (Math.random() - 0.5) * bs * 0.26;
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const fg = ctx.createRadialGradient(x + shift, y + shift * 0.6, fr * 0.08, x, y - fr * 0.12, fr);
+        fg.addColorStop(0, `rgba(255,252,224,${Math.min(0.95, opts.opacity * 0.9).toFixed(3)})`);
+        fg.addColorStop(0.35, `rgba(${Math.min(255, rgb.r + 65)},${Math.min(255, rgb.g + 35)},${Math.max(0, rgb.b - 25)},${(opts.opacity * 0.78).toFixed(3)})`);
+        fg.addColorStop(0.72, `rgba(${rgb.r},${Math.max(0, rgb.g - 40)},${Math.max(0, rgb.b - 60)},${(opts.opacity * 0.45).toFixed(3)})`);
+        fg.addColorStop(1, `rgba(${rgb.r},0,0,0)`);
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(x, y - fr * 0.12, fr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        break;
+      }
+      case 'confetti': {
+        // Tumbling pastel/vivid confetti ribbons & petal flakes
+        const count = Math.max(2, Math.min(5, Math.round(bs * 0.25)));
+        const hues = [0, 38, 152, 200, 285, 330];
+        for (let i = 0; i < count; i++) {
+          const cx = x + (Math.random() - 0.5) * bs * 1.45;
+          const cy = y + (Math.random() - 0.5) * bs * 1.45;
+          const cw = Math.max(2, bs * (0.28 + Math.random() * 0.28));
+          const ch = Math.max(1.2, cw * (0.45 + Math.random() * 0.35));
+          const rot = Math.random() * Math.PI * 2;
+          const useAccent = i > 0;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(rot);
+          ctx.fillStyle = useAccent
+            ? `hsla(${hues[Math.floor(Math.random() * hues.length)]},88%,64%,${Math.min(1, opts.opacity * 0.92).toFixed(3)})`
+            : activeColor;
+          ctx.fillRect(-cw / 2, -ch / 2, cw, ch);
+          ctx.restore();
+        }
+        break;
+      }
+      case 'constellation': {
+        // Star nodes linked by delicate geometric filaments
+        const stars: Array<{ sx: number; sy: number; sr: number }> = [];
+        const nodes = Math.max(2, Math.min(4, 2 + Math.round(bs * 0.08)));
+        for (let i = 0; i < nodes; i++) {
+          stars.push({
+            sx: x + (Math.random() - 0.5) * bs * 1.55,
+            sy: y + (Math.random() - 0.5) * bs * 1.55,
+            sr: Math.max(0.9, bs * (0.1 + Math.random() * 0.12)),
+          });
+        }
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.strokeStyle = activeColor;
+        ctx.globalAlpha = opts.opacity * 0.48;
+        ctx.lineWidth = Math.max(0.6, bs * 0.055);
+        ctx.beginPath();
+        for (let i = 0; i < stars.length - 1; i++) {
+          ctx.moveTo(stars[i].sx, stars[i].sy);
+          ctx.lineTo(stars[i + 1].sx, stars[i + 1].sy);
+        }
+        ctx.stroke();
+        ctx.globalAlpha = Math.min(1, opts.opacity);
+        for (const st of stars) {
+          ctx.fillStyle = activeColor;
+          ctx.beginPath();
+          ctx.arc(st.sx, st.sy, st.sr * 1.45, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(st.sx, st.sy, st.sr * 0.65, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+        break;
+      }
+      case 'pixeldiamond': {
+        // Crisp 1:1 grid-snapped Manhattan diamond pixel stamp
+        const r = Math.max(1, Math.round(bs * 0.55));
+        const cx = Math.floor(px);
+        const cy = Math.floor(py);
+        ctx.fillStyle = activeColor;
+        for (let dy = -r; dy <= r; dy++) {
+          const span = r - Math.abs(dy);
+          ctx.fillRect(cx - span, cy + dy, span * 2 + 1, 1);
+        }
+        break;
+      }
+      case 'pixelchain': {
+        // Crisp pixel-art hollow link ring stamp aligned to integer grid
+        const r = Math.max(2, Math.round(bs * 0.62));
+        const cx = Math.floor(px);
+        const cy = Math.floor(py);
+        ctx.fillStyle = activeColor;
+        // Top & bottom bars
+        ctx.fillRect(cx - r + 1, cy - r, r * 2 - 1, 1);
+        ctx.fillRect(cx - r + 1, cy + r, r * 2 - 1, 1);
+        // Left & right bars
+        ctx.fillRect(cx - r, cy - r + 1, 1, r * 2 - 1);
+        ctx.fillRect(cx + r, cy - r + 1, 1, r * 2 - 1);
+        // Inner specular pixel
+        ctx.fillStyle = `rgba(255,255,255,${Math.min(0.85, opts.opacity * 0.65).toFixed(3)})`;
+        ctx.fillRect(cx - r + 1, cy - r + 1, 1, 1);
+        break;
+      }
       default:
         ctx.fillRect(px - half, py - half, Math.max(1, bs), Math.max(1, bs));
     }
@@ -1359,6 +1517,22 @@ function getBrushStepFactor(brushId: string, baseFactor: number): number {
       return 0.92;
     case 'pixelglow':
       return 0.65;
+    case 'techpen':
+      return 0.14;
+    case 'bristleink':
+      return 0.24;
+    case 'glassglow':
+      return 0.22;
+    case 'neonfire':
+      return 0.28;
+    case 'confetti':
+      return 1.15;
+    case 'constellation':
+      return 1.3;
+    case 'pixeldiamond':
+      return 0.72;
+    case 'pixelchain':
+      return 1.18;
     default:
       return baseFactor;
   }
@@ -1367,6 +1541,8 @@ function getBrushStepFactor(brushId: string, baseFactor: number): number {
 function getEffectiveBrushSize(brushId: string, size: number): number {
   if (brushId === 'mangaink') return Math.max(0.6, size * 0.55);
   if (brushId === 'finebrush') return Math.max(0.8, size * 0.68);
+  if (brushId === 'techpen') return Math.max(0.5, size * 0.78);
+  if (brushId === 'silkink') return Math.max(0.8, size * 0.92);
   return Math.max(0.6, size);
 }
 

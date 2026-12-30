@@ -195,7 +195,7 @@ function applyRainbowInstanceColors(
 }
 
 /**
- * Builds a volumetric 3D stroke mesh across all 20 3D brushes plus the straight line tool.
+ * Builds a volumetric 3D stroke mesh across all 24 3D brushes plus the straight line tool.
  */
 export function buildStrokeMesh(
   stroke: Scene3DStroke,
@@ -218,7 +218,7 @@ export function buildStrokeMesh(
   const finalize = (obj: THREE.Object3D): THREE.Object3D => {
     obj.name = `stroke_${stroke.id}`;
     obj.userData = tag;
-    const allowShadow = !transparent && matMode !== 'glass' && stroke.style !== 'sparkles' && stroke.style !== 'spray';
+    const allowShadow = !transparent && matMode !== 'glass' && stroke.style !== 'sparkles' && stroke.style !== 'spray' && stroke.style !== 'petals';
     if (obj instanceof THREE.Mesh || obj instanceof THREE.InstancedMesh) {
       obj.castShadow = allowShadow;
       obj.receiveShadow = allowShadow;
@@ -287,13 +287,43 @@ export function buildStrokeMesh(
     return finalize(inst);
   }
 
-  // --- 3. Instanced evenly-spaced modular 3D brushes (beads, cubes, links, rings, spikes, dashed, leaves) ---
+  // --- 2b. Floating scattered curved 3D flower petals ---
+  if (stroke.style === 'petals') {
+    const totalCount = Math.min(200, Math.max(pts.length, pts.length * 3));
+    const petalGeo = new THREE.SphereGeometry(Math.max(0.032, safeSize * 0.45), 10, 7);
+    petalGeo.scale(0.68, 1.32, 0.14);
+    const petalMat = makeMat(stroke.materialMode || 'standard', false);
+    petalMat.side = THREE.DoubleSide;
+    const inst = new THREE.InstancedMesh(petalGeo, petalMat, totalCount);
+    const dummy = new THREE.Object3D();
+    const spread = Math.min(18, Math.max(0.18, safeSize * 1.9));
+    for (let i = 0; i < totalCount; i++) {
+      const src = pts[i % pts.length];
+      const h1 = Math.sin(i * 19.131 + src.x * 41.21) * 43758.5453;
+      const h2 = Math.sin(i * 73.719 + src.y * 53.89) * 28461.1234;
+      const h3 = Math.sin(i * 31.421 + src.z * 29.77) * 19532.8765;
+      const r1 = (h1 - Math.floor(h1)) * 2 - 1;
+      const r2 = (h2 - Math.floor(h2)) * 2 - 1;
+      const r3 = (h3 - Math.floor(h3)) * 2 - 1;
+      dummy.position.set(src.x + r1 * spread, src.y + r2 * spread * 0.75, src.z + r3 * spread);
+      dummy.rotation.set(r1 * Math.PI, r2 * Math.PI, r3 * Math.PI);
+      dummy.scale.setScalar(0.55 + Math.abs(r1) * 0.75);
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+    if (stroke.rainbow) applyRainbowInstanceColors(inst, petalMat, totalCount);
+    return finalize(inst);
+  }
+
+  // --- 3. Instanced evenly-spaced modular 3D brushes (beads, cubes, links, rings, spikes, gems, dashed, leaves) ---
   if (
     stroke.style === 'beads' ||
     stroke.style === 'cubes' ||
     stroke.style === 'links' ||
     stroke.style === 'rings' ||
     stroke.style === 'spikes' ||
+    stroke.style === 'gems' ||
     stroke.style === 'dashed' ||
     stroke.style === 'leaves'
   ) {
@@ -308,9 +338,11 @@ export function buildStrokeMesh(
               ? 1.9
               : stroke.style === 'spikes'
                 ? 1.85
-                : stroke.style === 'dashed'
-                  ? 3.1
-                  : 2.1;
+                : stroke.style === 'gems'
+                  ? 1.95
+                  : stroke.style === 'dashed'
+                    ? 3.1
+                    : 2.1;
     const samples = samplePolylineEvenly(stroke.points, Math.max(0.08, safeSize * spacingMult), 130);
     const count = Math.max(1, samples.length);
 
@@ -318,7 +350,7 @@ export function buildStrokeMesh(
     const defaultMode: PBRMaterialMode =
       stroke.style === 'beads' || stroke.style === 'links' || stroke.style === 'rings'
         ? 'metallic'
-        : stroke.style === 'spikes'
+        : stroke.style === 'spikes' || stroke.style === 'gems'
           ? 'glass'
           : 'standard';
     const mat = makeMat(stroke.materialMode || defaultMode, false);
@@ -335,6 +367,8 @@ export function buildStrokeMesh(
     } else if (stroke.style === 'spikes') {
       geo = new THREE.ConeGeometry(Math.max(0.035, safeSize * 0.36), Math.max(0.12, safeSize * 1.95), 6);
       geo.translate(0, Math.max(0.06, safeSize * 0.95), 0);
+    } else if (stroke.style === 'gems') {
+      geo = new THREE.IcosahedronGeometry(Math.max(0.045, safeSize * 0.62), 0);
     } else if (stroke.style === 'dashed') {
       geo = new THREE.CapsuleGeometry(Math.max(0.02, radius * 0.72), Math.max(0.06, safeSize * 1.15), 6, 10);
     } else {
@@ -381,6 +415,12 @@ export function buildStrokeMesh(
         q.setFromUnitVectors(up, outDir.normalize());
         dummy.quaternion.copy(q);
         dummy.scale.setScalar(0.75 + (i % 3) * 0.22);
+      } else if (stroke.style === 'gems') {
+        q.setFromUnitVectors(up, tVec);
+        dummy.quaternion.copy(q);
+        dummy.rotateY(i * 0.85);
+        dummy.rotateX((i % 2 === 0 ? 1 : -1) * 0.28);
+        dummy.scale.set(0.88 + (i % 3) * 0.18, 1.15 + (i % 2) * 0.22, 0.88 + (i % 3) * 0.14);
       } else if (stroke.style === 'dashed') {
         q.setFromUnitVectors(up, tVec);
         dummy.quaternion.copy(q);
@@ -498,6 +538,100 @@ export function buildStrokeMesh(
       group.add(new THREE.Mesh(geo, mat));
     }
     return finalize(group);
+  }
+
+  // --- 6b. Twisted helical flat ribbon (rotates 360° along spine) ---
+  if (stroke.style === 'twisted_ribbon') {
+    const samples =
+      pts.length === 1
+        ? null
+        : new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5).getPoints(
+            Math.min(180, Math.max(pts.length * 3, 24))
+          );
+    if (!samples || samples.length < 2) {
+      const g = new THREE.SphereGeometry(Math.max(0.04, safeSize * 0.55), 10, 8);
+      if (pts[0]) g.translate(pts[0].x, pts[0].y, pts[0].z);
+      if (stroke.rainbow) applyRainbowVertexColors(g);
+      return finalize(new THREE.Mesh(g, makeMat(stroke.materialMode || 'metallic', Boolean(stroke.rainbow))));
+    }
+    const count = samples.length;
+    const positions = new Float32Array(count * 2 * 3);
+    const indices: number[] = [];
+    const baseNormal = stroke.normal
+      ? new THREE.Vector3(stroke.normal[0], stroke.normal[1], stroke.normal[2]).normalize()
+      : getLayerNormal(layer);
+    const tangent = new THREE.Vector3();
+    const side = new THREE.Vector3();
+    const fallbackN = new THREE.Vector3(0, 1, 0);
+    const halfBase = Math.max(0.025, safeSize * 0.62);
+    for (let i = 0; i < count; i++) {
+      const curr = samples[i];
+      if (i === 0) tangent.subVectors(samples[1], curr);
+      else if (i === count - 1) tangent.subVectors(curr, samples[count - 2]);
+      else tangent.subVectors(samples[i + 1], samples[i - 1]);
+      if (tangent.lengthSq() < 1e-8) tangent.set(1, 0, 0);
+      tangent.normalize();
+      side.crossVectors(tangent, baseNormal);
+      if (side.lengthSq() < 1e-6) side.crossVectors(tangent, fallbackN);
+      side.normalize();
+      const t = i / (count - 1);
+      side.applyAxisAngle(tangent, t * Math.PI * 2);
+      const endFade = stroke.tapered && count >= 4 ? 0.25 + 0.75 * Math.min(1, Math.min(t, 1 - t) * 5) : 1;
+      const hw = halfBase * endFade;
+      const base = i * 6;
+      positions[base] = curr.x + side.x * hw;
+      positions[base + 1] = curr.y + side.y * hw;
+      positions[base + 2] = curr.z + side.z * hw;
+      positions[base + 3] = curr.x - side.x * hw;
+      positions[base + 4] = curr.y - side.y * hw;
+      positions[base + 5] = curr.z - side.z * hw;
+    }
+    for (let i = 0; i < count - 1; i++) {
+      const a = i * 2;
+      indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    const twistGeo = new THREE.BufferGeometry();
+    twistGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    twistGeo.setIndex(indices);
+    twistGeo.computeVertexNormals();
+    if (stroke.rainbow) applyRainbowVertexColors(twistGeo);
+    const twistMat = makeMat(stroke.materialMode || 'metallic', Boolean(stroke.rainbow));
+    return finalize(new THREE.Mesh(twistGeo, twistMat));
+  }
+
+  // --- 6c. Extruded 5-point faceted star profile tube ---
+  if (stroke.style === 'star_tube') {
+    const outerR = Math.max(0.03, radius * 1.15);
+    const innerR = outerR * 0.46;
+    if (pts.length <= 1) {
+      const g = new THREE.OctahedronGeometry(outerR, 0);
+      if (pts[0]) g.translate(pts[0].x, pts[0].y, pts[0].z);
+      if (stroke.rainbow) applyRainbowVertexColors(g);
+      return finalize(new THREE.Mesh(g, makeMat(stroke.materialMode || 'emissive', Boolean(stroke.rainbow))));
+    }
+    const profile = new THREE.Shape();
+    const spikes = 5;
+    for (let i = 0; i < spikes * 2; i++) {
+      const r = i % 2 === 0 ? outerR : innerR;
+      const a = (i / (spikes * 2)) * Math.PI * 2;
+      const sx = Math.cos(a) * r;
+      const sy = Math.sin(a) * r;
+      if (i === 0) profile.moveTo(sx, sy);
+      else profile.lineTo(sx, sy);
+    }
+    profile.closePath();
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5);
+    const starTubeGeo = new THREE.ExtrudeGeometry(profile, {
+      steps: Math.min(120, Math.max(12, pts.length * 4)),
+      bevelEnabled: false,
+      extrudePath: curve,
+    });
+    const nonIdx = starTubeGeo.index ? starTubeGeo.toNonIndexed() : starTubeGeo;
+    nonIdx.computeVertexNormals();
+    if (nonIdx !== starTubeGeo) starTubeGeo.dispose();
+    if (stroke.rainbow) applyRainbowVertexColors(nonIdx);
+    const starMat = makeMat(stroke.materialMode || 'emissive', Boolean(stroke.rainbow));
+    return finalize(new THREE.Mesh(nonIdx, starMat));
   }
 
   // --- 7. Volumetric tubes & faceted prisms ---

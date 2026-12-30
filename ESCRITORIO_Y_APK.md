@@ -1,9 +1,9 @@
-# PixelAnim Studio v0.75 — Escritorio (Windows / macOS / Linux) y Android (.apk)
+# PixelAnim Studio v0.77 — Escritorio (Windows / macOS / Linux) y Android (.apk)
 
 Todo el código de la app (interfaz, Pixel Art, Normal HD, Keyframes y Estudio 3D) **se mantiene idéntico** y ahora está listo en tres formatos a la vez:
 
 1. **Web / App instalable (PWA)** — funciona aquí mismo y cualquier usuario puede instalarla desde Chrome, Edge o Safari (**Menú → Instalar app**).
-2. **Archivo único sin conexión** — `PixelAnim_0.75.html` (abre con doble clic sin servidor).
+2. **Archivo único sin conexión** — `PixelAnim_0.77.html` (abre con doble clic sin servidor).
 3. **App nativa con Tauri v2 + Rust** (`src-tauri/`) — genera instaladores `.exe`/`.msi`, `.dmg`, `.AppImage`/`.deb` y **`.apk` para Android**, con soporte nativo de caché de bloques (*tiles*) en disco SSD para lienzos gigantes.
 
 ## Cómo compilar los instaladores en tu PC

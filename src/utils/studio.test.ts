@@ -1567,14 +1567,19 @@ test('Suite Pro extras & 3D Pro engines: Bezier, Ruler, Easing, Audio, BoneRig, 
   assert.equal(parsed.children.length, 1);
 });
 
-test('v0.70 ships 20 unique 3D brushes with valid Three.js meshes across standard, rainbow, and single-point paths', async () => {
+test('ships 24 unique 3D brushes and 84 unique 2D brushes with valid Three.js meshes across standard, rainbow, and single-point paths', async () => {
   const fs = await import('node:fs');
-  assert.equal(SCENE_3D_BRUSHES.length, 20);
+  assert.equal(BRUSHES.length, 84);
+  assert.equal(new Set(BRUSHES.map((b) => b.id)).size, 84);
+  for (const id of ['techpen', 'bristleink', 'glassglow', 'neonfire', 'confetti', 'constellation', 'pixeldiamond', 'pixelchain']) {
+    assert.ok(BRUSHES.some((b) => b.id === id), `Missing new 2D brush ${id}`);
+  }
+  assert.equal(SCENE_3D_BRUSHES.length, 24);
   const uniqueIds = new Set(SCENE_3D_BRUSHES.map((b) => b.id));
-  assert.equal(uniqueIds.size, 20);
+  assert.equal(uniqueIds.size, 24);
   assert.equal(SCENE_3D_BRUSH_CATEGORIES.length, 5); // all + 4 categories
   for (const cat of ['cintas', 'volumen', 'modulos', 'fx'] as const) {
-    assert.equal(SCENE_3D_BRUSHES.filter((b) => b.category === cat).length, 5);
+    assert.equal(SCENE_3D_BRUSHES.filter((b) => b.category === cat).length, 6);
   }
 
   // Verify default config stores valid activeBrushStyle
@@ -1658,9 +1663,9 @@ test('v0.70 ships 20 unique 3D brushes with valid Three.js meshes across standar
     disposeObject3D(objDot);
   }
 
-  // Verify standalone build script targets v0.75
+  // Verify standalone build script targets v0.77
   const buildScript = fs.readFileSync('scripts/build-standalone.mjs', 'utf8');
-  assert.ok(buildScript.includes("PixelAnim_0.75.html"));
+  assert.ok(buildScript.includes("PixelAnim_0.77.html"));
 });
 
 import {
@@ -1858,7 +1863,7 @@ test('desktop/APK migration: sparse 100K tile engine with LRU swap, off-thread f
   assert.ok(fs.existsSync('public/apple-touch-icon.png'));
 
   const tauriConf = JSON.parse(fs.readFileSync('src-tauri/tauri.conf.json', 'utf8'));
-  assert.equal(tauriConf.version, '0.75.0');
+  assert.equal(tauriConf.version, '0.77.0');
   assert.equal(tauriConf.build.frontendDist, '../dist');
   assert.ok(fs.readFileSync('src-tauri/src/lib.rs', 'utf8').includes('mobile_entry_point'));
   assert.ok(fs.readFileSync('src-tauri/src/tile_store.rs', 'utf8').includes('sanitize_segment'));
@@ -1867,11 +1872,11 @@ test('desktop/APK migration: sparse 100K tile engine with LRU swap, off-thread f
 });
 
 test('in-app update checker compares versions accurately and parses GitHub Releases or custom JSON', () => {
-  assert.equal(APP_VERSION, '0.75');
+  assert.equal(APP_VERSION, '0.77');
   assert.equal(normalizeVersionTag('v0.80'), '0.80');
-  assert.equal(compareVersions('0.80', '0.75'), 1);
-  assert.equal(compareVersions('0.75', '0.75'), 0);
-  assert.equal(compareVersions('0.70', '0.75'), -1);
+  assert.equal(compareVersions('0.80', '0.77'), 1);
+  assert.equal(compareVersions('0.77', '0.77'), 0);
+  assert.equal(compareVersions('0.70', '0.77'), -1);
   assert.equal(compareVersions('1.0.0', '0.99'), 1);
 
   const ghNew = parseUpdateCheckResponse(
@@ -1880,23 +1885,23 @@ test('in-app update checker compares versions accurately and parses GitHub Relea
       html_url: 'https://github.com/oscarin14m-sys/PixelAnim-v2/releases/tag/v0.80',
       body: 'Nuevos pinceles y mejoras 3D\nMás detalles',
     },
-    '0.75'
+    '0.77'
   );
   assert.ok(ghNew);
   assert.equal(ghNew.version, '0.80');
   assert.equal(ghNew.notes, 'Nuevos pinceles y mejoras 3D');
 
   // Equal, older, or empty array releases return null
-  assert.equal(parseUpdateCheckResponse([], '0.75'), null);
-  assert.equal(parseUpdateCheckResponse({ tag_name: 'v0.75' }, '0.75'), null);
-  assert.equal(parseUpdateCheckResponse({ tag_name: 'v0.70' }, '0.75'), null);
-  const ghArr = parseUpdateCheckResponse([{ tag_name: 'v0.85', html_url: 'https://github.com/oscarin14m-sys/PixelAnim-v2/releases/tag/v0.85' }], '0.75');
+  assert.equal(parseUpdateCheckResponse([], '0.77'), null);
+  assert.equal(parseUpdateCheckResponse({ tag_name: 'v0.77' }, '0.77'), null);
+  assert.equal(parseUpdateCheckResponse({ tag_name: 'v0.70' }, '0.77'), null);
+  const ghArr = parseUpdateCheckResponse([{ tag_name: 'v0.85', html_url: 'https://github.com/oscarin14m-sys/PixelAnim-v2/releases/tag/v0.85' }], '0.77');
   assert.ok(ghArr && ghArr.version === '0.85');
 
   // Custom itch.io / JSON payload works too
   const custom = parseUpdateCheckResponse(
     { version: '0.81', downloadUrl: 'https://example.itch.io/pixelanim', notes: 'Correcciones' },
-    '0.75'
+    '0.77'
   );
   assert.ok(custom);
   assert.equal(custom.downloadUrl, 'https://example.itch.io/pixelanim');
@@ -1904,7 +1909,7 @@ test('in-app update checker compares versions accurately and parses GitHub Relea
   // Unsafe URLs fall back safely to GitHub Releases page
   const unsafe = parseUpdateCheckResponse(
     { version: '0.90', downloadUrl: 'javascript:alert(1)' },
-    '0.75'
+    '0.77'
   );
   assert.ok(unsafe && unsafe.downloadUrl.startsWith('https://github.com/'));
 

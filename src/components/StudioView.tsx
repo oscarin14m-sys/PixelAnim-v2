@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -5612,7 +5613,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
             : 'border-white/[0.07] bg-[var(--studio-panel)]/95 py-2.5 backdrop-blur-xl'
         }`}
       >
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0">
           <button
             type="button"
             onClick={async () => {
@@ -5655,7 +5656,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                 setTitleDraft(project.name);
                 setRenamingTitle(true);
               }}
-              className="min-w-0 text-left"
+              className="hidden sm:block min-w-0 text-left"
               title="Clic para renombrar"
             >
               <div
@@ -5671,7 +5672,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                 }`}
               >
                 {formatDimensionsPair(project.origW, project.origH)}
-                {!isMobileUI && <span className="hidden sm:inline"> · v0.75</span>}
+                {!isMobileUI && <span className="hidden sm:inline"> · v0.77</span>}
               </div>
             </button>
           )}
@@ -5703,7 +5704,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
         </div>
 
         {/* Center Undo/Redo & Canvas Assists */}
-        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto sm:overflow-visible shrink-0 sm:shrink">
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto sm:overflow-visible min-w-0">
           <button
             type="button"
             onClick={handleUndo}
@@ -5767,11 +5768,14 @@ export const StudioView: React.FC<StudioViewProps> = ({
 
               {headerMoreOpen && (
                 <>
-                  <div
-                    className="fixed inset-0 z-40"
-                    onClick={() => setHeaderMoreOpen(false)}
-                  />
-                  <div className="studio-scroll absolute right-0 top-10 z-50 flex max-h-[75dvh] w-60 flex-col gap-1 overflow-y-auto rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-panel)]/98 p-2 shadow-2xl backdrop-blur-xl">
+                  {createPortal(
+                    <div
+                      className="fixed inset-0 z-[35]"
+                      onClick={() => setHeaderMoreOpen(false)}
+                    />,
+                    document.body
+                  )}
+                  <div className="studio-scroll absolute right-0 top-10 z-[60] flex max-h-[75dvh] w-60 flex-col gap-1 overflow-y-auto rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-panel)]/98 p-2 shadow-2xl backdrop-blur-xl">
                     <div className="px-2 pt-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--studio-muted)]">
                       Lienzo y guías
                     </div>
@@ -6015,7 +6019,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
         </div>
 
         {/* Right Actions */}
-        <div className={`flex items-center shrink-0 ${isMobileUI ? 'gap-1' : 'gap-2'}`}>
+        <div className={`flex items-center shrink-0 ${isMobileUI ? 'gap-1' : 'gap-1 sm:gap-2'}`}>
           <button
             type="button"
             onClick={() => setBgModalOpen(true)}
@@ -8375,7 +8379,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                       className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-card-bg)] px-3 py-2 text-xs font-semibold text-[var(--studio-accent)]"
                     >
                       <HelpCircle className="h-4 w-4" />
-                      Ver gestos táctiles y atajos (v0.75)
+                      Ver gestos táctiles y atajos (v0.77)
                     </button>
                   </div>
                 )}
