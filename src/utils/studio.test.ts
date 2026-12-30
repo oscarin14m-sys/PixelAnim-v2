@@ -8,6 +8,12 @@ import {
   nativeSaveExportFile,
   nativeWriteTile,
 } from './nativePlatform';
+import {
+  APP_VERSION,
+  compareVersions,
+  normalizeVersionTag,
+  parseUpdateCheckResponse,
+} from './appVersion';
 import { SparseTiledLayer, getCoveredTileCoords } from './tileEngine';
 import { applyPixelFilterSync, runPixelFilterOffThread } from './workerCompute';
 import {
@@ -1859,5 +1865,53 @@ test('desktop/APK migration: sparse 100K tile engine with LRU swap, off-thread f
   assert.ok(fs.existsSync('src-tauri/Cargo.toml'));
   assert.ok(fs.existsSync('.github/workflows/build-desktop-android.yml'));
 });
+
+test('in-app update checker compares versions accurately and parses GitHub Releases or custom JSON', () => {
+  assert.equal(APP_VERSION, '0.75');
+  assert.equal(normalizeVersionTag('v0.80'), '0.80');
+  assert.equal(compareVersions('0.80', '0.75'), 1);
+  assert.equal(compareVersions('0.75', '0.75'), 0);
+  assert.equal(compareVersions('0.70', '0.75'), -1);
+  assert.equal(compareVersions('1.0.0', '0.99'), 1);
+
+  const ghNew = parseUpdateCheckResponse(
+    {
+      tag_name: 'v0.80',
+      html_url: 'https://github.com/oscarin14m-sys/PixelAnim-v2/releases/tag/v0.80',
+      body: 'Nuevos pinceles y mejoras 3D\nMás detalles',
+    },
+    '0.75'
+  );
+  assert.ok(ghNew);
+  assert.equal(ghNew.version, '0.80');
+  assert.equal(ghNew.notes, 'Nuevos pinceles y mejoras 3D');
+
+  // Equal, older, or empty array releases return null
+  assert.equal(parseUpdateCheckResponse([], '0.75'), null);
+  assert.equal(parseUpdateCheckResponse({ tag_name: 'v0.75' }, '0.75'), null);
+  assert.equal(parseUpdateCheckResponse({ tag_name: 'v0.70' }, '0.75'), null);
+  const ghArr = parseUpdateCheckResponse([{ tag_name: 'v0.85', html_url: 'https://github.com/oscarin14m-sys/PixelAnim-v2/releases/tag/v0.85' }], '0.75');
+  assert.ok(ghArr && ghArr.version === '0.85');
+
+  // Custom itch.io / JSON payload works too
+  const custom = parseUpdateCheckResponse(
+    { version: '0.81', downloadUrl: 'https://example.itch.io/pixelanim', notes: 'Correcciones' },
+    '0.75'
+  );
+  assert.ok(custom);
+  assert.equal(custom.downloadUrl, 'https://example.itch.io/pixelanim');
+
+  // Unsafe URLs fall back safely to GitHub Releases page
+  const unsafe = parseUpdateCheckResponse(
+    { version: '0.90', downloadUrl: 'javascript:alert(1)' },
+    '0.75'
+  );
+  assert.ok(unsafe && unsafe.downloadUrl.startsWith('https://github.com/'));
+
+  // Tauri version stays aligned with APP_VERSION
+  const tauriConf = JSON.parse(fs.readFileSync('src-tauri/tauri.conf.json', 'utf8'));
+  assert.ok(tauriConf.version.startsWith(APP_VERSION));
+});
+
 
 

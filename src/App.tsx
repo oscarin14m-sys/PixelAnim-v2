@@ -13,6 +13,7 @@ import { computeSafeWorkingDimensions } from './utils/canvasScale';
 import { DeviceModeProvider, useDeviceMode } from './utils/deviceContext';
 import { I18nProvider } from './utils/i18n';
 import { OfflineStatusNotice } from './components/PWAInstallControls';
+import { UpdatePendingBanner, useAppUpdateCheck } from './components/UpdateNotice';
 import { MotionPresetId, applyMotionPresetToTrack, upsertKeyframeAtTime } from './utils/keyframeEngine';
 import {
   Scene3DConfig,
@@ -78,6 +79,12 @@ function AppShell() {
   const [toast, setToast] = useState<string | null>(null);
   const [pendingFocusLayerId, setPendingFocusLayerId] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const {
+    update: availableUpdate,
+    checking: checkingUpdate,
+    checkNow: checkForUpdatesNow,
+    dismiss: dismissAvailableUpdate,
+  } = useAppUpdateCheck();
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -622,6 +629,9 @@ function AppShell() {
             r.readAsText(file);
           }}
           onExportFullBackupZip={handleExportFullBackupZip}
+          updateInfo={availableUpdate}
+          checkingUpdate={checkingUpdate}
+          onCheckUpdates={checkForUpdatesNow}
         />
       )}
 
@@ -649,6 +659,7 @@ function AppShell() {
         </div>
       )}
       <OfflineStatusNotice />
+      <UpdatePendingBanner update={availableUpdate} onDismiss={dismissAvailableUpdate} />
       </div>
     </div>
   );

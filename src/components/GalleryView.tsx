@@ -26,6 +26,8 @@ import { useDeviceMode } from '../utils/deviceContext';
 import { AppLanguage, LANGUAGES, translate, useI18n } from '../utils/i18n';
 import { InterfaceModeButton } from './InterfaceModeButton';
 import { PWAInstallMenuItem } from './PWAInstallControls';
+import { CheckUpdateMenuItem } from './UpdateNotice';
+import { AvailableUpdateInfo } from '../utils/appVersion';
 
 export type NewProjectSection = 'pixel' | 'hd' | 'keyframe' | 'model3d';
 
@@ -40,6 +42,9 @@ interface GalleryViewProps {
   onImportJson: (file: File) => void;
   onExportFullBackupZip?: () => void;
   onShowToast?: (msg: string) => void;
+  updateInfo?: AvailableUpdateInfo | null;
+  checkingUpdate?: boolean;
+  onCheckUpdates?: () => Promise<AvailableUpdateInfo | null>;
 }
 
 type GallerySectionFilter = 'all' | 'pixel' | 'hd' | 'keyframe' | 'model3d' | 'animation';
@@ -57,6 +62,9 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
   onImportJson,
   onExportFullBackupZip,
   onShowToast,
+  updateInfo,
+  checkingUpdate,
+  onCheckUpdates,
 }) => {
   const { lang, setLang, t } = useI18n();
   const { isMobileUI } = useDeviceMode();
@@ -420,6 +428,12 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
             >
               <Menu className="h-3.5 w-3.5" />
               {!isMobileUI && <span className="hidden sm:inline">Menú</span>}
+              {updateInfo && (
+                <span
+                  aria-label="Actualización pendiente"
+                  className="h-2 w-2 rounded-full bg-[var(--studio-accent)]"
+                />
+              )}
             </button>
 
             {openMenu === 'options' && (
@@ -473,6 +487,16 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
                   onAfterAction={() => setOpenMenu(null)}
                   onShowToast={onShowToast}
                 />
+                {onCheckUpdates && (
+                  <CheckUpdateMenuItem
+                    checking={Boolean(checkingUpdate)}
+                    hasUpdate={Boolean(updateInfo)}
+                    latestVersion={updateInfo?.version}
+                    onCheckNow={onCheckUpdates}
+                    onAfterAction={() => setOpenMenu(null)}
+                    onShowToast={onShowToast}
+                  />
+                )}
 
                 <div className="my-1 border-t border-[var(--studio-border)]" />
 

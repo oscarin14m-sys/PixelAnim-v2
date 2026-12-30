@@ -34,3 +34,14 @@ Sube el proyecto a **GitHub** y ejecuta el workflow incluido en:
 `.github/workflows/build-desktop-android.yml`
 
 Desde la pestaña **Actions** podrás descargar los instaladores de Windows, macOS, Linux y el **APK de Android** ya compilados.
+
+## Cómo avisar a los usuarios que hay una actualización pendiente
+
+La app ya revisa automáticamente si hay una versión nueva cuando el usuario tiene internet (y también permite comprobarlo en **Menú → Buscar actualizaciones**).
+
+Cuando lances una actualización (por ejemplo `v0.80`):
+1. En tu repositorio de GitHub ve a **Releases → Create a new release**.
+2. Crea el tag **`v0.80`** y escribe un resumen breve en la descripción (esa primera línea sale en el aviso dentro de la app).
+3. Adjunta tu enlace de **itch.io** o los archivos **`.exe` / `.apk`** y publica el release.
+4. Automáticamente, todos los usuarios con una versión anterior verán el aviso **"Actualización pendiente · v0.80"** con botón **Descargar**.
+
