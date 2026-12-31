@@ -739,7 +739,11 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
 
     const w = Math.max(200, host.clientWidth || 800);
     const h = Math.max(200, host.clientHeight || 600);
-    renderer.setPixelRatio(softGlRef.current ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    const navMem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+    const isConstrainedMobile =
+      (typeof navMem === 'number' && navMem <= 4) || window.innerWidth < 768;
+    const maxDpr = softGlRef.current ? 1 : isConstrainedMobile ? 1.5 : 2;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
     renderer.setSize(w, h);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -768,7 +772,8 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
     const keyLight = new THREE.DirectionalLight(0xfffaf0, 1.45);
     keyLight.position.set(8, 12, 10);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
+    const shadowSize = softGlRef.current ? 512 : 1024;
+    keyLight.shadow.mapSize.set(shadowSize, shadowSize);
     keyLight.shadow.bias = -0.0005;
     keyLight.shadow.normalBias = 0.025;
     keyLight.shadow.camera.near = 1;

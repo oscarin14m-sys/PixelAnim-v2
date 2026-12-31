@@ -1934,5 +1934,75 @@ test('in-app update checker compares versions accurately and parses GitHub Relea
   assert.ok(String(tauriConf.app?.security?.csp || '').includes('https://api.github.com'));
 });
 
+import {
+  compactUndoEntry,
+  computeStacksBytes,
+  createFullUndoEntry,
+  findDirtyRect,
+  trimUndoStacks,
+} from './undoHistory';
 
+test('lossless undoHistory compacts dirty rects dramatically and enforces RAM byte budget', () => {
+  const mkImg = (w: number, h: number): ImageData =>
+    ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h, colorSpace: 'srgb' }) as ImageData;
 
+  const w = 256;
+  const h = 256;
+  const before = mkImg(w, h);
+  const after = mkImg(w, h);
+
+  // Identical frames -> null dirty rect
+  assert.equal(findDirtyRect(before, after), null);
+  const unchangedEntry = createFullUndoEntry('l1', before, 'noop');
+  assert.equal(compactUndoEntry(unchangedEntry, after), null);
+
+  // Draw a small 8x8 stroke near (40, 60) with unique RGBA in before & after
+  const beforePxIdx = (60 * w + 40) * 4;
+  before.data[beforePxIdx] = 12;
+  before.data[beforePxIdx + 1] = 34;
+  before.data[beforePxIdx + 2] = 56;
+  before.data[beforePxIdx + 3] = 255;
+
+  for (let dy = 0; dy < 8; dy++) {
+    for (let dx = 0; dx < 8; dx++) {
+      const i = ((60 + dy) * w + (40 + dx)) * 4;
+      after.data[i] = 255;
+      after.data[i + 3] = 255;
+    }
+  }
+
+  const entry = createFullUndoEntry('l1', before, 'stroke');
+  const fullBytes = entry.bytes;
+  const compacted = compactUndoEntry(entry, after);
+  assert.ok(compacted);
+  assert.equal(compacted.compacted, true);
+  assert.deepEqual(
+    { x: compacted.x, y: compacted.y, w: compacted.w, h: compacted.h },
+    { x: 40, y: 60, w: 8, h: 8 }
+  );
+  // Over 99% RAM reduction for a localized brush stroke!
+  assert.ok(compacted.bytes < fullBytes * 0.01);
+  // Bit-for-bit exact pixel preserved
+  assert.equal(compacted.img.data[0], 12);
+  assert.equal(compacted.img.data[1], 34);
+  assert.equal(compacted.img.data[2], 56);
+  assert.equal(compacted.img.data[3], 255);
+
+  // RAM budget trimming evicts redo first, then oldest undo, while keeping at least 1 undo entry
+  const undo = [
+    createFullUndoEntry('l1', mkImg(64, 64), 'u1'),
+    createFullUndoEntry('l1', mkImg(64, 64), 'u2'),
+    createFullUndoEntry('l1', mkImg(64, 64), 'u3'),
+  ];
+  const redo = [createFullUndoEntry('l1', mkImg(64, 64), 'r1')];
+  const oneEntryBytes = undo[0].bytes;
+  trimUndoStacks(undo, redo, 45, oneEntryBytes * 2);
+  assert.equal(redo.length, 0);
+  assert.equal(undo.length, 2);
+  assert.equal(computeStacksBytes(undo, redo), oneEntryBytes * 2);
+
+  // Even when budget is tiny, keeps at least 1 undo step
+  trimUndoStacks(undo, redo, 45, 16);
+  assert.equal(undo.length, 1);
+  assert.equal(undo[0].label, 'u3');
+});

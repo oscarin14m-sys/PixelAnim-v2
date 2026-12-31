@@ -139,6 +139,13 @@ import {
   smartAutoOutlineRGBA,
 } from '../utils/pixelAndImageTools';
 import {
+  UndoEntry,
+  compactUndoEntry,
+  createFullUndoEntry,
+  releaseCanvasBuffer,
+  trimUndoStacks,
+} from '../utils/undoHistory';
+import {
   AdjustmentLayerConfig,
   BoneNode2D,
   CanvasRulerConfig,
@@ -275,12 +282,6 @@ interface StudioViewProps {
   onLoadPaletteCollection?: (colors: string[]) => void;
   onToggleFavoriteBrush: (id: string) => void;
   onShowToast: (msg: string) => void;
-}
-
-interface UndoEntry {
-  layerId: string;
-  img: ImageData;
-  label: string;
 }
 
 interface TransformState {
@@ -607,6 +608,8 @@ export const StudioView: React.FC<StudioViewProps> = ({
   const onionPrevListRef = useRef<HTMLCanvasElement[]>([]);
   const onionNextListRef = useRef<HTMLCanvasElement[]>([]);
   const clipScratchRef = useRef<HTMLCanvasElement>(document.createElement('canvas'));
+  const thumbScratchRef = useRef<HTMLCanvasElement>(document.createElement('canvas'));
+  const eyedropperScratchRef = useRef<HTMLCanvasElement>(document.createElement('canvas'));
   const filterSnapshotRef = useRef<HTMLCanvasElement | null>(null);
 
   const projectRef = useRef<Project>(project);
@@ -704,17 +707,20 @@ export const StudioView: React.FC<StudioViewProps> = ({
 
   // Forward/inverse keyframe coordinate helpers imported from ../utils/keyframeEngine
 
-  // Update layer thumbnails helper
+  // Update layer thumbnails helper (reuses a single 36x36 scratch canvas to minimize allocations)
   const refreshLayerThumbnails = useCallback(() => {
     const thumbs: Record<string, string> = {};
     const proj = projectRef.current;
+    const t = thumbScratchRef.current;
+    if (t.width !== 36 || t.height !== 36) {
+      t.width = 36;
+      t.height = 36;
+    }
+    const tx = t.getContext('2d')!;
     for (const l of proj.layers) {
       const c = layerCanvasesRef.current[l.id];
       if (!c) continue;
-      const t = document.createElement('canvas');
-      t.width = 36;
-      t.height = 36;
-      const tx = t.getContext('2d')!;
+      tx.clearRect(0, 0, 36, 36);
       const s = Math.min(36 / c.width, 36 / c.height);
       const dw = c.width * s;
       const dh = c.height * s;
@@ -729,6 +735,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
     for (let i = 0; i < proj.frames.length; i++) {
       const comp = await renderCompositeProjectFrame(proj, i, 1, { maxDim: 72 });
       map[proj.frames[i].id] = comp.toDataURL('image/png');
+      releaseCanvasBuffer(comp);
     }
     setFrameThumbnails(map);
   }, []);
@@ -798,8 +805,19 @@ export const StudioView: React.FC<StudioViewProps> = ({
       const nonGroupLayers = proj.layers.filter((l) => !l.isGroup);
       let pending = nonGroupLayers.length;
 
+      const swapLayerCanvases = (nextMap: Record<string, HTMLCanvasElement>) => {
+        const prevMap = layerCanvasesRef.current;
+        for (const id of Object.keys(prevMap)) {
+          if (prevMap[id] !== nextMap[id]) {
+            invalidateLayerFXCache(prevMap[id]);
+            releaseCanvasBuffer(prevMap[id]);
+          }
+        }
+        layerCanvasesRef.current = nextMap;
+      };
+
       if (pending === 0) {
-        layerCanvasesRef.current = map;
+        swapLayerCanvases(map);
         markDirty();
         onReady?.();
         return;
@@ -819,7 +837,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
           img.onload = () => {
             ctx.drawImage(img, 0, 0);
             if (--pending === 0) {
-              layerCanvasesRef.current = map;
+              swapLayerCanvases(map);
               refreshLayerThumbnails();
               markDirty();
               onReady?.();
@@ -827,7 +845,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
           };
           img.onerror = () => {
             if (--pending === 0) {
-              layerCanvasesRef.current = map;
+              swapLayerCanvases(map);
               refreshLayerThumbnails();
               markDirty();
               onReady?.();
@@ -835,7 +853,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
           };
           img.src = url;
         } else if (--pending === 0) {
-          layerCanvasesRef.current = map;
+          swapLayerCanvases(map);
           refreshLayerThumbnails();
           markDirty();
           onReady?.();
@@ -1025,6 +1043,33 @@ export const StudioView: React.FC<StudioViewProps> = ({
       ro?.disconnect();
     };
   }, [resizeDisplayCanvas]);
+
+  // Release detached canvas/history backing buffers immediately on unmount
+  useEffect(() => {
+    return () => {
+      undoStackRef.current = [];
+      redoStackRef.current = [];
+      touchPreSnapshotRef.current = null;
+      const map = layerCanvasesRef.current;
+      for (const id of Object.keys(map)) {
+        invalidateLayerFXCache(map[id]);
+        releaseCanvasBuffer(map[id]);
+      }
+      layerCanvasesRef.current = {};
+      releaseCanvasBuffer(previewCanvasRef.current);
+      releaseCanvasBuffer(clipScratchRef.current);
+      releaseCanvasBuffer(thumbScratchRef.current);
+      releaseCanvasBuffer(eyedropperScratchRef.current);
+      releaseCanvasBuffer(filterSnapshotRef.current);
+      filterSnapshotRef.current = null;
+      releaseCanvasBuffer(onionPrevRef.current);
+      releaseCanvasBuffer(onionNextRef.current);
+      for (const c of onionPrevListRef.current) releaseCanvasBuffer(c);
+      for (const c of onionNextListRef.current) releaseCanvasBuffer(c);
+      onionPrevListRef.current = [];
+      onionNextListRef.current = [];
+    };
+  }, []);
 
   useEffect(() => {
     // Re-sync backing resolution and re-center neatly whenever cleanMode toggles
@@ -2041,7 +2086,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
     [screenToCanvas]
   );
 
-  // Undo / Redo
+  // Undo / Redo (lossless dirty-rect compaction + RAM byte budget)
   const pushUndo = useCallback((label: string) => {
     const proj = projectRef.current;
     const l = proj.layers[activeLayerIdxRef.current];
@@ -2051,9 +2096,22 @@ export const StudioView: React.FC<StudioViewProps> = ({
     invalidateLayerFXCache(cv);
     try {
       const img = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height);
-      undoStackRef.current.push({ layerId: l.id, img, label });
-      if (undoStackRef.current.length > 45) undoStackRef.current.shift();
+      const stack = undoStackRef.current;
+      // Compact previous uncompacted entry for the same layer using this fresh snapshot (zero extra readback!)
+      if (stack.length > 0) {
+        const prev = stack[stack.length - 1];
+        if (!prev.compacted && prev.layerId === l.id) {
+          const compacted = compactUndoEntry(prev, img);
+          if (compacted === null) {
+            stack.pop();
+          } else {
+            stack[stack.length - 1] = compacted;
+          }
+        }
+      }
+      stack.push(createFullUndoEntry(l.id, img, label));
       redoStackRef.current = [];
+      trimUndoStacks(stack, redoStackRef.current);
     } catch {
       // Ignore
     }
@@ -2064,12 +2122,21 @@ export const StudioView: React.FC<StudioViewProps> = ({
     if (!entry) return onShowToast('Nada que deshacer');
     const cv = layerCanvasesRef.current[entry.layerId];
     if (!cv) return;
+    const ctx = cv.getContext('2d')!;
+    const currentPatch = ctx.getImageData(entry.x, entry.y, entry.w, entry.h);
     redoStackRef.current.push({
       layerId: entry.layerId,
-      img: cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height),
+      x: entry.x,
+      y: entry.y,
+      w: entry.w,
+      h: entry.h,
+      img: currentPatch,
+      bytes: currentPatch.data.byteLength,
+      compacted: entry.compacted,
       label: entry.label,
     });
-    cv.getContext('2d')!.putImageData(entry.img, 0, 0);
+    ctx.putImageData(entry.img, entry.x, entry.y);
+    trimUndoStacks(undoStackRef.current, redoStackRef.current);
     invalidateLayerFXCache(cv);
     markDirty();
     commitFrameToProject();
@@ -2080,26 +2147,38 @@ export const StudioView: React.FC<StudioViewProps> = ({
     if (!entry) return onShowToast('Nada que rehacer');
     const cv = layerCanvasesRef.current[entry.layerId];
     if (!cv) return;
+    const ctx = cv.getContext('2d')!;
+    const currentPatch = ctx.getImageData(entry.x, entry.y, entry.w, entry.h);
     undoStackRef.current.push({
       layerId: entry.layerId,
-      img: cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height),
+      x: entry.x,
+      y: entry.y,
+      w: entry.w,
+      h: entry.h,
+      img: currentPatch,
+      bytes: currentPatch.data.byteLength,
+      compacted: entry.compacted,
       label: entry.label,
     });
-    cv.getContext('2d')!.putImageData(entry.img, 0, 0);
+    ctx.putImageData(entry.img, entry.x, entry.y);
+    trimUndoStacks(undoStackRef.current, redoStackRef.current);
     invalidateLayerFXCache(cv);
     markDirty();
     commitFrameToProject();
   }, [commitFrameToProject, markDirty, onShowToast]);
 
-  // Eyedropper
+  // Eyedropper (reuses a single 1x1 scratch canvas)
   const pickColorAt = useCallback(
     (px: number, py: number, toSecondary = false) => {
       const proj = projectRef.current;
       if (px < 0 || py < 0 || px >= proj.width || py >= proj.height) return;
-      const tmp = document.createElement('canvas');
-      tmp.width = 1;
-      tmp.height = 1;
+      const tmp = eyedropperScratchRef.current;
+      if (tmp.width !== 1 || tmp.height !== 1) {
+        tmp.width = 1;
+        tmp.height = 1;
+      }
       const tx = tmp.getContext('2d')!;
+      tx.clearRect(0, 0, 1, 1);
       for (const l of proj.layers) {
         if (!l.visible || l.isGroup) continue;
         const lc = layerCanvasesRef.current[l.id];
@@ -2741,18 +2820,22 @@ export const StudioView: React.FC<StudioViewProps> = ({
 
     if (e.pointerType === 'touch' && activePointersRef.current.size === 1) {
       try {
-        const imgBefore = ac.getContext('2d')!.getImageData(0, 0, ac.width, ac.height);
+        // Reuse the snapshot just captured by pushUndo instead of allocating a duplicate full ImageData buffer
         const topBefore = undoStackRef.current[undoStackRef.current.length - 1];
         const redoCopy = [...redoStackRef.current];
         pushUndo(currentTool);
         const topAfter = undoStackRef.current[undoStackRef.current.length - 1];
-        touchPreSnapshotRef.current = {
-          layerId: layer.id,
-          img: imgBefore,
-          undoAdded: topAfter !== topBefore,
-          redoCopy,
-          previewClear: effectiveBrush === 'pixelperfect',
-        };
+        if (topAfter && topAfter !== topBefore && topAfter.layerId === layer.id) {
+          touchPreSnapshotRef.current = {
+            layerId: layer.id,
+            img: topAfter.img,
+            undoAdded: true,
+            redoCopy,
+            previewClear: effectiveBrush === 'pixelperfect',
+          };
+        } else {
+          touchPreSnapshotRef.current = null;
+        }
       } catch {
         pushUndo(currentTool);
       }
