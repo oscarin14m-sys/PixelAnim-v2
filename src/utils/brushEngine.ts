@@ -66,6 +66,20 @@ function hashNoise(x: number, y: number, seed = 1337): number {
   return (h >>> 0) / 4294967296;
 }
 
+/**
+ * Procedural seamless woven linen canvas grain (0..1).
+ * Modulates paint pickup along crisp warp (vertical) and weft (horizontal) threads
+ * in world canvas coordinates so repeated strokes feel dragged across real primed canvas.
+ */
+export function getCanvasToothAlpha(x: number, y: number): number {
+  const warp = Math.sin(x * 1.15) * 0.5 + 0.5;
+  const weft = Math.sin(y * 1.15 + Math.floor(x / 2.7) * 1.2) * 0.5 + 0.5;
+  const over = ((Math.floor(x * 0.36) + Math.floor(y * 0.36)) & 1) === 0;
+  const weave = over ? warp * 0.72 + weft * 0.28 : weft * 0.72 + warp * 0.28;
+  const slub = hashNoise(Math.floor(x * 0.5), Math.floor(y * 0.5), 73) * 0.24;
+  return Math.max(0.08, Math.min(1, weave * 0.8 + slub));
+}
+
 const MAX_SOFT_STAMP_DIM = 512;
 
 function fillMatrixPattern(
@@ -1548,6 +1562,281 @@ export function stampBrushPoint(
         }
         break;
       }
+      case 'charcoalstick': {
+        // Broad compressed charcoal block pressed sideways onto woven canvas
+        const ang = (opts.strokeAngle ?? -0.45) + 0.3;
+        const w = Math.max(4, bs * 1.38);
+        const h = Math.max(2.5, bs * 0.52);
+        const cos = Math.cos(ang);
+        const sin = Math.sin(ang);
+        const grains = Math.max(16, Math.min(96, Math.floor(bs * 3.6)));
+        for (let i = 0; i < grains; i++) {
+          const lx = (Math.random() - 0.5) * w;
+          const ly = (Math.random() - 0.5) * h;
+          const gx = x + lx * cos - ly * sin;
+          const gy = y + lx * sin + ly * cos;
+          const tooth = getCanvasToothAlpha(gx, gy);
+          if (tooth > 0.34) {
+            ctx.globalAlpha = opts.opacity * Math.min(0.85, (tooth - 0.2) * 1.05);
+            ctx.fillRect(Math.floor(gx), Math.floor(gy), tooth > 0.72 ? 2 : 1, 1);
+          }
+        }
+        break;
+      }
+      case 'reedpen': {
+        // Rustic hand-cut bamboo reed nib with slight ink pooling and dry edge skip
+        const ang = (opts.strokeAngle ?? -0.5) + 0.58;
+        const len = Math.max(2.8, bs * 0.96);
+        const thick = Math.max(1, bs * 0.22);
+        const tooth = getCanvasToothAlpha(x, y);
+        ctx.translate(x, y);
+        ctx.rotate(ang);
+        ctx.globalAlpha = opts.opacity * (0.68 + tooth * 0.32);
+        ctx.fillRect(-len * 0.5, -thick * 0.5, len, thick);
+        if (hashNoise(px, py, 91) > 0.6) {
+          ctx.globalAlpha = opts.opacity * 0.45;
+          ctx.fillRect(-len * 0.55, thick * 0.6, len * 0.72, Math.max(0.7, thick * 0.38));
+        }
+        break;
+      }
+      case 'canvasoil': {
+        // Thick oil paint dragged across primed linen: bristle ridges + specular impasto + woven canvas valleys
+        const ang = opts.strokeAngle ?? -0.2;
+        const cos = Math.cos(ang);
+        const sin = Math.sin(ang);
+        const bristles = Math.max(7, Math.min(20, Math.floor(bs * 0.95)));
+        const len = Math.max(4, bs * 0.92);
+        const samples = Math.max(3, Math.min(7, Math.round(len * 0.28)));
+        for (let i = 0; i < bristles; i++) {
+          const frac = bristles > 1 ? i / (bristles - 1) - 0.5 : 0;
+          const off = frac * bs * 1.12;
+          const ridge = Math.sin(frac * Math.PI * 6 + 0.4);
+          const shade = Math.round(ridge * 30);
+          ctx.fillStyle = `rgb(${Math.max(0, Math.min(255, rgb.r + shade))},${Math.max(0, Math.min(255, rgb.g + shade))},${Math.max(0, Math.min(255, rgb.b + shade))})`;
+          const rh = Math.max(1.1, (bs / bristles) * 1.18);
+          for (let s = 0; s < samples; s++) {
+            const along = (samples > 1 ? s / (samples - 1) - 0.5 : 0) * len;
+            const gx = x + along * cos - off * sin;
+            const gy = y + along * sin + off * cos;
+            const tooth = getCanvasToothAlpha(gx, gy);
+            if (tooth < 0.24 && Math.abs(frac) > 0.28) continue;
+            ctx.globalAlpha = opts.opacity * (0.48 + tooth * 0.52);
+            ctx.save();
+            ctx.translate(gx, gy);
+            ctx.rotate(ang);
+            ctx.fillRect(-len / (samples * 1.4), -rh * 0.5, (len / samples) * 1.45, rh);
+            if (ridge > 0.62 && tooth > 0.66) {
+              ctx.fillStyle = 'rgba(255,255,255,0.28)';
+              ctx.fillRect(-len / (samples * 1.8), -rh * 0.5, len / samples, Math.max(0.7, rh * 0.35));
+              ctx.fillStyle = `rgb(${Math.max(0, Math.min(255, rgb.r + shade))},${Math.max(0, Math.min(255, rgb.g + shade))},${Math.max(0, Math.min(255, rgb.b + shade))})`;
+            }
+            ctx.restore();
+          }
+        }
+        break;
+      }
+      case 'fanbrush': {
+        // Splayed fan-shaped bristle tips ideal for clouds, foliage & soft canvas blending
+        const ang = (opts.strokeAngle ?? 0) + Math.PI * 0.5;
+        const hairs = Math.max(7, Math.min(19, Math.round(bs * 0.85)));
+        const span = Math.max(6, bs * 1.65);
+        for (let i = 0; i < hairs; i++) {
+          const frac = hairs > 1 ? i / (hairs - 1) - 0.5 : 0;
+          const spread = frac * span;
+          const fanAng = ang + frac * 0.72;
+          const arcBack = Math.abs(frac) * bs * 0.28;
+          const bx = x + Math.cos(ang) * spread - Math.cos(ang - Math.PI * 0.5) * arcBack;
+          const by = y + Math.sin(ang) * spread - Math.sin(ang - Math.PI * 0.5) * arcBack;
+          const tooth = getCanvasToothAlpha(bx, by);
+          if (tooth < 0.28 && Math.random() < 0.45) continue;
+          ctx.globalAlpha = opts.opacity * (0.28 + tooth * 0.42);
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.rotate(fanAng + Math.PI * 0.5);
+          ctx.fillRect(-bs * 0.14, -Math.max(0.7, bs * 0.05), bs * 0.28, Math.max(1, bs * 0.1));
+          ctx.restore();
+        }
+        break;
+      }
+      case 'drycanvas': {
+        // Dry brush skimming strictly over the highest crests of the woven linen canvas
+        const r = Math.max(2, bs * 0.62);
+        const ang = opts.strokeAngle ?? 0;
+        const dots = Math.max(18, Math.min(110, Math.floor(bs * 4.2)));
+        for (let i = 0; i < dots; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const d = Math.sqrt(Math.random()) * r;
+          const gx = x + Math.cos(a) * d;
+          const gy = y + Math.sin(a) * d;
+          const tooth = getCanvasToothAlpha(gx, gy);
+          if (tooth > 0.54) {
+            ctx.globalAlpha = opts.opacity * Math.min(0.88, (tooth - 0.45) * 1.65);
+            ctx.save();
+            ctx.translate(gx, gy);
+            ctx.rotate(ang);
+            ctx.fillRect(-1.2, -0.6, 2.4, 1.2);
+            ctx.restore();
+          }
+        }
+        break;
+      }
+      case 'filbert': {
+        // Classic oval portrait brush with soft feathered canvas edge & warm tonal depth
+        const ang = opts.strokeAngle ?? -0.25;
+        const rx = Math.max(2.5, bs * 0.72);
+        const ry = Math.max(1.8, bs * 0.46);
+        const tooth = getCanvasToothAlpha(x, y);
+        ctx.translate(x, y);
+        ctx.rotate(ang);
+        const fg = ctx.createRadialGradient(-rx * 0.12, -ry * 0.14, rx * 0.1, 0, 0, rx);
+        fg.addColorStop(0, `rgba(${Math.min(255, rgb.r + 18)},${Math.min(255, rgb.g + 18)},${Math.min(255, rgb.b + 18)},${(opts.opacity * (0.48 + tooth * 0.34)).toFixed(3)})`);
+        fg.addColorStop(0.68, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * (0.36 + tooth * 0.28)).toFixed(3)})`);
+        fg.addColorStop(1, `rgba(${rgb.r},${rgb.g},${rgb.b},0)`);
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Fine bristle hairlines modulated by canvas grain
+        const strands = Math.max(3, Math.min(9, Math.round(bs * 0.42)));
+        ctx.fillStyle = `rgb(${Math.max(0, rgb.r - 18)},${Math.max(0, rgb.g - 18)},${Math.max(0, rgb.b - 18)})`;
+        for (let i = 0; i < strands; i++) {
+          const ly = (strands > 1 ? i / (strands - 1) - 0.5 : 0) * ry * 1.45;
+          ctx.globalAlpha = opts.opacity * (0.14 + tooth * 0.18);
+          ctx.fillRect(-rx * 0.65, ly, rx * 1.3, 0.9);
+        }
+        break;
+      }
+      case 'acrylicwet': {
+        // Glossy creamy acrylic stroke with wet specular sheen and subtle linen pickup
+        const ang = opts.strokeAngle ?? -0.2;
+        const rx = Math.max(2.6, bs * 0.64);
+        const ry = Math.max(1.8, bs * 0.42);
+        const tooth = getCanvasToothAlpha(x, y);
+        ctx.translate(x, y);
+        ctx.rotate(ang);
+        ctx.fillStyle = activeColor;
+        ctx.globalAlpha = opts.opacity * (0.72 + tooth * 0.24);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Slight pooling rim & wet specular streak
+        ctx.strokeStyle = `rgba(${Math.max(0, rgb.r - 22)},${Math.max(0, rgb.g - 22)},${Math.max(0, rgb.b - 22)},${(opts.opacity * 0.24).toFixed(3)})`;
+        ctx.lineWidth = Math.max(0.8, bs * 0.06);
+        ctx.stroke();
+        ctx.fillStyle = `rgba(255,255,255,${Math.min(0.45, opts.opacity * 0.34).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(-rx * 0.18, -ry * 0.28, rx * 0.46, Math.max(0.7, ry * 0.18), 0, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
+      case 'paletteblade': {
+        // Angled palette knife smear that skips canvas valleys at its trailing edge
+        const ang = (opts.strokeAngle ?? -0.4) + Math.PI * 0.5;
+        const bladeW = Math.max(6, bs * 1.85);
+        const bladeH = Math.max(2, bs * 0.38);
+        const cos = Math.cos(ang);
+        const sin = Math.sin(ang);
+        const steps = Math.max(8, Math.min(28, Math.round(bladeW * 0.85)));
+        for (let i = 0; i < steps; i++) {
+          const frac = steps > 1 ? i / (steps - 1) - 0.5 : 0;
+          const off = frac * bladeW;
+          const gx = x + off * cos;
+          const gy = y + off * sin;
+          const tooth = getCanvasToothAlpha(gx, gy);
+          if (tooth < 0.2 && Math.random() < 0.5) continue;
+          const segLen = bladeH * (0.65 + tooth * 0.6);
+          ctx.save();
+          ctx.translate(gx, gy);
+          ctx.rotate(ang);
+          ctx.fillStyle = activeColor;
+          ctx.globalAlpha = opts.opacity * (0.65 + tooth * 0.35);
+          ctx.fillRect(-(bladeW / steps) * 0.6, -segLen * 0.5, (bladeW / steps) * 1.25, segLen);
+          // Raised paint ridge highlight on leading knife lip
+          ctx.fillStyle = `rgb(${Math.min(255, rgb.r + 48)},${Math.min(255, rgb.g + 48)},${Math.min(255, rgb.b + 48)})`;
+          ctx.globalAlpha = opts.opacity * 0.52;
+          ctx.fillRect(-(bladeW / steps) * 0.6, -segLen * 0.5, (bladeW / steps) * 1.25, Math.max(0.8, segLen * 0.25));
+          ctx.restore();
+        }
+        break;
+      }
+      case 'linenweave': {
+        // Stamps pure woven linen crosshatch warp & weft fabric texture directly
+        const r = Math.max(3, Math.ceil(bs * 0.55));
+        const x0 = Math.floor(x - r);
+        const y0 = Math.floor(y - r);
+        const step = r > 22 ? 2 : 1;
+        for (let gy = y0; gy <= y0 + r * 2; gy += step) {
+          for (let gx = x0; gx <= x0 + r * 2; gx += step) {
+            const dx = gx - x;
+            const dy = gy - y;
+            const distSq = dx * dx + dy * dy;
+            if (distSq > r * r) continue;
+            const falloff = 1 - Math.sqrt(distSq) / (r + 0.001);
+            const tooth = getCanvasToothAlpha(gx, gy);
+            if (tooth > 0.38) {
+              ctx.globalAlpha = opts.opacity * falloff * (tooth - 0.25) * 0.95;
+              ctx.fillRect(gx, gy, step, step);
+            }
+          }
+        }
+        break;
+      }
+      case 'granulation': {
+        // Mineral watercolor pigment settling organically into woven paper/canvas valleys
+        const r = Math.max(3, bs * 0.72);
+        const bgGrad = ctx.createRadialGradient(x, y, 0, x, y, r);
+        bgGrad.addColorStop(0, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * 0.14).toFixed(3)})`);
+        bgGrad.addColorStop(0.8, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * 0.2).toFixed(3)})`);
+        bgGrad.addColorStop(1, `rgba(${rgb.r},${rgb.g},${rgb.b},0)`);
+        ctx.fillStyle = bgGrad;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgb(${Math.max(0, rgb.r - 28)},${Math.max(0, rgb.g - 28)},${Math.max(0, rgb.b - 28)})`;
+        const specks = Math.max(10, Math.min(68, Math.floor(bs * 2.8)));
+        for (let i = 0; i < specks; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const d = Math.sqrt(Math.random()) * r * 0.92;
+          const gx = Math.floor(x + Math.cos(a) * d);
+          const gy = Math.floor(y + Math.sin(a) * d);
+          const valley = 1 - getCanvasToothAlpha(gx, gy);
+          if (valley > 0.35) {
+            ctx.globalAlpha = opts.opacity * Math.min(0.75, valley * 0.85);
+            ctx.fillRect(gx, gy, valley > 0.65 ? 2 : 1, 1);
+          }
+        }
+        break;
+      }
+      case 'pixeldithergrad': {
+        // Soft radial ordered Bayer 8x8 pixel dither brush for retro shading
+        const rad = Math.max(2, Math.round(half));
+        for (let dy = -rad; dy <= rad; dy++) {
+          for (let dx = -rad; dx <= rad; dx++) {
+            const dist = Math.hypot(dx, dy) / (rad + 0.5);
+            if (dist >= 1) continue;
+            const threshold = (1 - dist) * opts.opacity * 64;
+            const gx = px + dx;
+            const gy = py + dy;
+            if (BAYER_8X8[((gy % 8) + 8) % 8][((gx % 8) + 8) % 8] < threshold) {
+              ctx.globalAlpha = 1;
+              ctx.fillRect(gx, gy, 1, 1);
+            }
+          }
+        }
+        break;
+      }
+      case 'pixelstipple': {
+        // Crisp 1:1 grid-snapped pixel scatter for retro moss, grass, and stone texture
+        const rad = Math.max(1, Math.round(bs * 0.65));
+        const count = Math.max(3, Math.min(36, Math.round(bs * 1.45)));
+        ctx.globalAlpha = 1;
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const d = Math.sqrt(Math.random()) * rad;
+          ctx.fillRect(Math.floor(x + Math.cos(a) * d), Math.floor(y + Math.sin(a) * d), 1, 1);
+        }
+        break;
+      }
       default:
         ctx.fillRect(px - half, py - half, Math.max(1, bs), Math.max(1, bs));
     }
@@ -1651,6 +1940,30 @@ function getBrushStepFactor(brushId: string, baseFactor: number): number {
       return 0.72;
     case 'pixelarrow':
       return 0.95;
+    case 'charcoalstick':
+      return 0.24;
+    case 'reedpen':
+      return 0.16;
+    case 'canvasoil':
+      return 0.22;
+    case 'fanbrush':
+      return 0.28;
+    case 'drycanvas':
+      return 0.24;
+    case 'filbert':
+      return 0.18;
+    case 'acrylicwet':
+      return 0.18;
+    case 'paletteblade':
+      return 0.24;
+    case 'linenweave':
+      return 0.55;
+    case 'granulation':
+      return 0.42;
+    case 'pixeldithergrad':
+      return 0.35;
+    case 'pixelstipple':
+      return 0.58;
     default:
       return baseFactor;
   }

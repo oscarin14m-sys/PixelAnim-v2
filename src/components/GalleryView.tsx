@@ -28,7 +28,7 @@ import { AppLanguage, LANGUAGES, translate, useI18n } from '../utils/i18n';
 import { InterfaceModeButton } from './InterfaceModeButton';
 import { PWAInstallMenuItem } from './PWAInstallControls';
 import { CheckUpdateMenuItem } from './UpdateNotice';
-import { AvailableUpdateInfo } from '../utils/appVersion';
+import { AvailableUpdateInfo, UpdateCheckResult } from '../utils/appVersion';
 
 export type NewProjectSection = 'pixel' | 'hd' | 'keyframe' | 'model3d';
 
@@ -45,7 +45,7 @@ interface GalleryViewProps {
   onShowToast?: (msg: string) => void;
   updateInfo?: AvailableUpdateInfo | null;
   checkingUpdate?: boolean;
-  onCheckUpdates?: () => Promise<AvailableUpdateInfo | null>;
+  onCheckUpdates?: () => Promise<UpdateCheckResult>;
 }
 
 type GallerySectionFilter = 'all' | 'pixel' | 'hd' | 'keyframe' | 'model3d' | 'animation';
@@ -338,7 +338,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
               )}
             </span>
             <span className="font-mono text-[11px] font-medium text-[var(--studio-muted)] tabular-nums">
-              v0.78
+              v0.79
             </span>
           </div>
         </div>

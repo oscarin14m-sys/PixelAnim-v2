@@ -195,7 +195,7 @@ function applyRainbowInstanceColors(
 }
 
 /**
- * Builds a volumetric 3D stroke mesh across all 28 3D brushes plus the straight line tool.
+ * Builds a volumetric 3D stroke mesh across all 32 3D brushes plus the straight line tool.
  */
 export function buildStrokeMesh(
   stroke: Scene3DStroke,
@@ -218,7 +218,7 @@ export function buildStrokeMesh(
   const finalize = (obj: THREE.Object3D): THREE.Object3D => {
     obj.name = `stroke_${stroke.id}`;
     obj.userData = tag;
-    const allowShadow = !transparent && matMode !== 'glass' && stroke.style !== 'sparkles' && stroke.style !== 'spray' && stroke.style !== 'petals' && stroke.style !== 'splatter_3d';
+    const allowShadow = !transparent && matMode !== 'glass' && stroke.style !== 'sparkles' && stroke.style !== 'spray' && stroke.style !== 'petals' && stroke.style !== 'splatter_3d' && stroke.style !== 'mist_3d';
     if (obj instanceof THREE.Mesh || obj instanceof THREE.InstancedMesh) {
       obj.castShadow = allowShadow;
       obj.receiveShadow = allowShadow;
@@ -350,7 +350,37 @@ export function buildStrokeMesh(
     return finalize(inst);
   }
 
-  // --- 3. Instanced evenly-spaced modular 3D brushes (beads, cubes, links, rings, spikes, gems, arrows_3d, dashed, leaves) ---
+  // --- 2d. Wide translucent atmospheric mist puffs ---
+  if (stroke.style === 'mist_3d') {
+    const totalCount = Math.min(160, Math.max(pts.length, pts.length * 3));
+    const puffGeo = new THREE.SphereGeometry(Math.max(0.09, safeSize * 0.62), 10, 8);
+    const puffMat = makeMat(matMode, false);
+    puffMat.opacity = Math.max(0.06, finalOpacity * 0.28);
+    puffMat.transparent = true;
+    puffMat.depthWrite = false;
+    const inst = new THREE.InstancedMesh(puffGeo, puffMat, totalCount);
+    const dummy = new THREE.Object3D();
+    const spread = Math.min(20, Math.max(0.28, safeSize * 2.4));
+    for (let i = 0; i < totalCount; i++) {
+      const src = pts[i % pts.length];
+      const h1 = Math.sin(i * 23.14 + src.x * 51.7) * 43758.5453;
+      const h2 = Math.sin(i * 61.37 + src.y * 47.9) * 28461.1234;
+      const h3 = Math.sin(i * 39.82 + src.z * 29.3) * 19532.8765;
+      const r1 = (h1 - Math.floor(h1)) * 2 - 1;
+      const r2 = (h2 - Math.floor(h2)) * 2 - 1;
+      const r3 = (h3 - Math.floor(h3)) * 2 - 1;
+      dummy.position.set(src.x + r1 * spread, src.y + r2 * spread * 0.65, src.z + r3 * spread);
+      const s = 0.75 + Math.abs(r2) * 1.15;
+      dummy.scale.set(s * 1.35, s * 0.78, s * 1.25);
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+    if (stroke.rainbow) applyRainbowInstanceColors(inst, puffMat, totalCount);
+    return finalize(inst);
+  }
+
+  // --- 3. Instanced evenly-spaced modular 3D brushes (beads, cubes, links, rings, spikes, gems, arrows_3d, canvas_swatches, dashed, leaves) ---
   if (
     stroke.style === 'beads' ||
     stroke.style === 'cubes' ||
@@ -359,6 +389,7 @@ export function buildStrokeMesh(
     stroke.style === 'spikes' ||
     stroke.style === 'gems' ||
     stroke.style === 'arrows_3d' ||
+    stroke.style === 'canvas_swatches' ||
     stroke.style === 'dashed' ||
     stroke.style === 'leaves'
   ) {
@@ -377,9 +408,11 @@ export function buildStrokeMesh(
                   ? 1.95
                   : stroke.style === 'arrows_3d'
                     ? 2.45
-                    : stroke.style === 'dashed'
-                      ? 3.1
-                      : 2.1;
+                    : stroke.style === 'canvas_swatches'
+                      ? 1.35
+                      : stroke.style === 'dashed'
+                        ? 3.1
+                        : 2.1;
     const samples = samplePolylineEvenly(stroke.points, Math.max(0.08, safeSize * spacingMult), 130);
     const count = Math.max(1, samples.length);
 
@@ -409,6 +442,12 @@ export function buildStrokeMesh(
     } else if (stroke.style === 'arrows_3d') {
       geo = new THREE.ConeGeometry(Math.max(0.045, safeSize * 0.56), Math.max(0.14, safeSize * 1.55), 4);
       geo.rotateY(Math.PI * 0.25);
+    } else if (stroke.style === 'canvas_swatches') {
+      geo = new THREE.BoxGeometry(
+        Math.max(0.08, safeSize * 1.55),
+        Math.max(0.018, safeSize * 0.22),
+        Math.max(0.05, safeSize * 0.68)
+      );
     } else if (stroke.style === 'dashed') {
       geo = new THREE.CapsuleGeometry(Math.max(0.02, radius * 0.72), Math.max(0.06, safeSize * 1.15), 6, 10);
     } else {
@@ -465,6 +504,12 @@ export function buildStrokeMesh(
         q.setFromUnitVectors(up, tVec);
         dummy.quaternion.copy(q);
         dummy.scale.set(0.95, 1.12, 0.95);
+      } else if (stroke.style === 'canvas_swatches') {
+        q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tVec);
+        dummy.quaternion.copy(q);
+        dummy.rotateZ(Math.sin(i * 1.7) * 0.28);
+        dummy.rotateX(0.32 + Math.cos(i * 1.3) * 0.14);
+        dummy.scale.set(0.86 + (i % 3) * 0.16, 1, 0.9 + (i % 2) * 0.22);
       } else if (stroke.style === 'dashed') {
         q.setFromUnitVectors(up, tVec);
         dummy.quaternion.copy(q);
@@ -734,6 +779,70 @@ export function buildStrokeMesh(
     scalGeo.computeVertexNormals();
     if (stroke.rainbow) applyRainbowVertexColors(scalGeo);
     return finalize(new THREE.Mesh(scalGeo, makeMat(matMode, Boolean(stroke.rainbow))));
+  }
+
+  // --- 6e. Sculpted thick oil impasto ribbon with raised bristle ridges ---
+  if (stroke.style === 'brush_ribbon') {
+    const outerW = Math.max(0.04, safeSize * 1.28);
+    const thick = Math.max(0.015, safeSize * 0.28);
+    if (pts.length <= 1) {
+      const g = new THREE.BoxGeometry(outerW, thick, outerW * 0.65);
+      if (pts[0]) g.translate(pts[0].x, pts[0].y, pts[0].z);
+      if (stroke.rainbow) applyRainbowVertexColors(g);
+      return finalize(new THREE.Mesh(g, makeMat(matMode, Boolean(stroke.rainbow))));
+    }
+    const profile = new THREE.Shape();
+    const hw = outerW * 0.5;
+    const ridges = 5;
+    profile.moveTo(-hw, -thick * 0.5);
+    profile.lineTo(hw, -thick * 0.5);
+    for (let i = ridges * 2; i >= 0; i--) {
+      const frac = i / (ridges * 2);
+      const px = -hw + frac * outerW;
+      const py = thick * (i % 2 === 0 ? 0.3 : 0.72);
+      profile.lineTo(px, py);
+    }
+    profile.closePath();
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5);
+    const oilGeo = new THREE.ExtrudeGeometry(profile, {
+      steps: Math.min(120, Math.max(12, pts.length * 4)),
+      bevelEnabled: false,
+      extrudePath: curve,
+    });
+    if (stroke.rainbow) applyRainbowVertexColors(oilGeo);
+    return finalize(new THREE.Mesh(oilGeo, makeMat(matMode, Boolean(stroke.rainbow))));
+  }
+
+  // --- 6f. Fluted classical column extruded tube ---
+  if (stroke.style === 'fluted_tube') {
+    const baseR = Math.max(0.03, radius * 1.05);
+    if (pts.length <= 1) {
+      const g = new THREE.CylinderGeometry(baseR, baseR, baseR * 2, 12);
+      if (pts[0]) g.translate(pts[0].x, pts[0].y, pts[0].z);
+      if (stroke.rainbow) applyRainbowVertexColors(g);
+      return finalize(new THREE.Mesh(g, makeMat(matMode, Boolean(stroke.rainbow))));
+    }
+    const flutes = 8;
+    const stepsP = flutes * 2;
+    const profile = new THREE.Shape();
+    for (let i = 0; i < stepsP; i++) {
+      const a = (i / stepsP) * Math.PI * 2;
+      const r = i % 2 === 0 ? baseR : baseR * 0.74;
+      const sx = Math.cos(a) * r;
+      const sy = Math.sin(a) * r;
+      if (i === 0) profile.moveTo(sx, sy);
+      else profile.lineTo(sx, sy);
+    }
+    profile.closePath();
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5);
+    const fluteGeo = new THREE.ExtrudeGeometry(profile, {
+      steps: Math.min(120, Math.max(12, pts.length * 4)),
+      bevelEnabled: false,
+      extrudePath: curve,
+    });
+    fluteGeo.computeVertexNormals();
+    if (stroke.rainbow) applyRainbowVertexColors(fluteGeo);
+    return finalize(new THREE.Mesh(fluteGeo, makeMat(matMode, Boolean(stroke.rainbow))));
   }
 
   // --- 7. Volumetric tubes & faceted prisms ---

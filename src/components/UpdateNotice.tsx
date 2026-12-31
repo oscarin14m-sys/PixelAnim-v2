@@ -3,7 +3,8 @@ import { ArrowDownToLine, RefreshCw, Sparkles, X } from 'lucide-react';
 import {
   APP_VERSION,
   AvailableUpdateInfo,
-  checkForAppUpdate,
+  UpdateCheckResult,
+  checkForAppUpdateDetailed,
   dismissUpdateVersion,
   getDismissedUpdateVersion,
 } from '../utils/appVersion';
@@ -14,22 +15,26 @@ export function useAppUpdateCheck() {
 
   useEffect(() => {
     let active = true;
-    void checkForAppUpdate().then((found) => {
-      if (!active || !found) return;
-      if (getDismissedUpdateVersion() === found.version) return;
-      setUpdate(found);
+    void checkForAppUpdateDetailed().then((res) => {
+      if (!active || !res.update) return;
+      if (getDismissedUpdateVersion() === res.update.version) return;
+      setUpdate(res.update);
     });
     return () => {
       active = false;
     };
   }, []);
 
-  const checkNow = useCallback(async (): Promise<AvailableUpdateInfo | null> => {
+  const checkNow = useCallback(async (): Promise<UpdateCheckResult> => {
     setChecking(true);
     try {
-      const found = await checkForAppUpdate({ force: true });
-      setUpdate(found);
-      return found;
+      const res = await checkForAppUpdateDetailed({ force: true });
+      if (res.status === 'update' && res.update) {
+        setUpdate(res.update);
+      } else if (res.status === 'up-to-date') {
+        setUpdate(null);
+      }
+      return res;
     } finally {
       setChecking(false);
     }
@@ -101,7 +106,7 @@ export const CheckUpdateMenuItem: React.FC<{
   checking: boolean;
   hasUpdate: boolean;
   latestVersion?: string;
-  onCheckNow: () => Promise<AvailableUpdateInfo | null>;
+  onCheckNow: () => Promise<UpdateCheckResult>;
   onAfterAction?: () => void;
   onShowToast?: (msg: string) => void;
 }> = ({ checking, hasUpdate, latestVersion, onCheckNow, onAfterAction, onShowToast }) => {
@@ -112,10 +117,14 @@ export const CheckUpdateMenuItem: React.FC<{
       disabled={checking}
       data-testid="btn-check-updates"
       onClick={async () => {
-        const found = await onCheckNow();
+        const res = await onCheckNow();
         if (onShowToast) {
-          if (found) {
-            onShowToast(`Actualización pendiente: v${found.version}`);
+          if (res.status === 'update' && res.update) {
+            onShowToast(`Actualización pendiente: v${res.update.version}`);
+          } else if (res.status === 'offline') {
+            onShowToast('Sin conexión a internet para buscar actualizaciones');
+          } else if (res.status === 'error') {
+            onShowToast('No se pudo conectar con GitHub para buscar actualizaciones');
           } else {
             onShowToast(`Ya tienes la última versión (v${APP_VERSION})`);
           }

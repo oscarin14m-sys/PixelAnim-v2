@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pixelanim-studio-v0.78';
+const CACHE_NAME = 'pixelanim-studio-v0.79';
 const APP_SHELL = [
   '/',
   '/index.html',

@@ -5,18 +5,24 @@
  * Never throws or spams the console when offline or when no release is published yet.
  */
 
-export const APP_VERSION = '0.78';
+export const APP_VERSION = '0.79';
 export const UPDATE_REPO = 'oscarin14m-sys/PixelAnim-v2';
-export const UPDATE_CHECK_URL = `https://api.github.com/repos/${UPDATE_REPO}/releases?per_page=1`;
+export const UPDATE_CHECK_URL = `https://api.github.com/repos/${UPDATE_REPO}/releases?per_page=10`;
+export const UPDATE_FALLBACK_URL = `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`;
 export const RELEASES_PAGE_URL = `https://github.com/${UPDATE_REPO}/releases`;
 export const UPDATE_DISMISS_STORAGE_KEY = 'pixelanim_dismissed_update_version';
 export const UPDATE_CACHE_STORAGE_KEY = 'pixelanim_update_check_cache';
-const UPDATE_CHECK_COOLDOWN_MS = 15 * 60 * 1000; // 15 minutes
+const UPDATE_CHECK_COOLDOWN_MS = 10 * 60 * 1000; // 10 minutes
 
 export interface AvailableUpdateInfo {
   version: string;
   downloadUrl: string;
   notes?: string;
+}
+
+export interface UpdateCheckResult {
+  status: 'update' | 'up-to-date' | 'offline' | 'error';
+  update: AvailableUpdateInfo | null;
 }
 
 export function normalizeVersionTag(raw: string): string {
@@ -27,7 +33,7 @@ export function normalizeVersionTag(raw: string): string {
 }
 
 /**
- * Compares dotted numeric versions (`"0.78"` vs `"0.80"` vs `"1.0.0"`).
+ * Compares dotted numeric versions (`"0.79"` vs `"0.80"` vs `"1.0.0"`).
  * Returns `1` if `a > b`, `-1` if `a < b`, or `0` if equal.
  */
 export function compareVersions(a: string, b: string): -1 | 0 | 1 {
@@ -59,17 +65,15 @@ function isSafeHttpsUrl(raw: unknown): raw is string {
   }
 }
 
-/**
- * Parses either a GitHub Releases API payload (`tag_name`, `html_url`, `body`)
- * or a custom JSON payload (`version`, `downloadUrl`, `notes`).
- */
-export function parseUpdateCheckResponse(
-  payload: unknown,
-  currentVersion: string = APP_VERSION
+function parseSingleReleaseItem(
+  item: unknown,
+  currentVersion: string
 ): AvailableUpdateInfo | null {
-  const item = Array.isArray(payload) ? payload[0] : payload;
   if (!item || typeof item !== 'object') return null;
   const obj = item as Record<string, unknown>;
+  // Skip unpublished drafts or prereleases
+  if (obj.draft === true || obj.prerelease === true) return null;
+
   const rawTag =
     typeof obj.tag_name === 'string'
       ? obj.tag_name
@@ -92,12 +96,52 @@ export function parseUpdateCheckResponse(
   return { version: latest, downloadUrl, notes };
 }
 
-export async function checkForAppUpdate(options?: {
+/**
+ * Parses either a GitHub Releases API payload (array or single object: `tag_name`, `html_url`, `body`)
+ * or a custom JSON payload (`version`, `downloadUrl`, `notes`).
+ * For arrays, ignores drafts/prereleases and picks the highest published version.
+ */
+export function parseUpdateCheckResponse(
+  payload: unknown,
+  currentVersion: string = APP_VERSION
+): AvailableUpdateInfo | null {
+  if (Array.isArray(payload)) {
+    let best: AvailableUpdateInfo | null = null;
+    for (const item of payload) {
+      const parsed = parseSingleReleaseItem(item, currentVersion);
+      if (parsed && (!best || compareVersions(parsed.version, best.version) > 0)) {
+        best = parsed;
+      }
+    }
+    return best;
+  }
+  return parseSingleReleaseItem(payload, currentVersion);
+}
+
+async function fetchJsonWithTimeout(url: string, timeoutMs = 8000): Promise<unknown> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    const res = await fetch(url, {
+      headers: { Accept: 'application/vnd.github+json' },
+      cache: 'no-store',
+      signal: controller?.signal,
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+export async function checkForAppUpdateDetailed(options?: {
   force?: boolean;
   url?: string;
   currentVersion?: string;
-}): Promise<AvailableUpdateInfo | null> {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
+}): Promise<UpdateCheckResult> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return { status: 'offline', update: null };
+  }
 
   const currentVersion = options?.currentVersion ?? APP_VERSION;
   const url = options?.url ?? UPDATE_CHECK_URL;
@@ -113,9 +157,9 @@ export async function checkForAppUpdate(options?: {
         };
         if (cached.checkedAt && Date.now() - cached.checkedAt < UPDATE_CHECK_COOLDOWN_MS) {
           if (cached.update && compareVersions(cached.update.version, currentVersion) > 0) {
-            return cached.update;
+            return { status: 'update', update: cached.update };
           }
-          return null;
+          return { status: 'up-to-date', update: null };
         }
       }
     } catch {
@@ -123,28 +167,46 @@ export async function checkForAppUpdate(options?: {
     }
   }
 
-  try {
-    const res = await fetch(url, {
-      headers: { Accept: 'application/vnd.github+json' },
-      cache: 'no-store',
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as unknown;
-    const update = parseUpdateCheckResponse(json, currentVersion);
-    if (typeof localStorage !== 'undefined') {
-      try {
-        localStorage.setItem(
-          UPDATE_CACHE_STORAGE_KEY,
-          JSON.stringify({ checkedAt: Date.now(), update })
-        );
-      } catch {
-        // Ignore storage quota errors
-      }
+  const urls = options?.url ? [url] : [url, UPDATE_FALLBACK_URL];
+  let succeeded = false;
+  let update: AvailableUpdateInfo | null = null;
+
+  for (const targetUrl of urls) {
+    try {
+      const json = await fetchJsonWithTimeout(targetUrl);
+      update = parseUpdateCheckResponse(json, currentVersion);
+      succeeded = true;
+      break;
+    } catch {
+      // Try fallback endpoint
     }
-    return update;
-  } catch {
-    return null;
   }
+
+  if (!succeeded) {
+    return { status: 'error', update: null };
+  }
+
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem(
+        UPDATE_CACHE_STORAGE_KEY,
+        JSON.stringify({ checkedAt: Date.now(), update })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  return update ? { status: 'update', update } : { status: 'up-to-date', update: null };
+}
+
+export async function checkForAppUpdate(options?: {
+  force?: boolean;
+  url?: string;
+  currentVersion?: string;
+}): Promise<AvailableUpdateInfo | null> {
+  const result = await checkForAppUpdateDetailed(options);
+  return result.update;
 }
 
 export function getDismissedUpdateVersion(): string {

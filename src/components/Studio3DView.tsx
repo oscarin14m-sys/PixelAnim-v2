@@ -1682,7 +1682,7 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
   const handleExportJson = () => {
     setExportMenuOpen(false);
     const blob = new Blob(
-      [JSON.stringify({ version: '0.78', type: 'scene3d', name: title, scene3d: config }, null, 2)],
+      [JSON.stringify({ version: '0.79', type: 'scene3d', name: title, scene3d: config }, null, 2)],
       { type: 'application/json' }
     );
     const url = URL.createObjectURL(blob);
@@ -2109,6 +2109,7 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
       case 'zigzag': return <Zap className="h-3.5 w-3.5" />;
       case 'twisted_ribbon': return <RefreshCw className="h-3.5 w-3.5" />;
       case 'scallop_ribbon': return <Ribbon className="h-3.5 w-3.5" />;
+      case 'brush_ribbon': return <PanelTop className="h-3.5 w-3.5" />;
       case 'tube': return <Cylinder className="h-3.5 w-3.5" />;
       case 'spiral': return <Waves className="h-3.5 w-3.5" />;
       case 'dna': return <Dna className="h-3.5 w-3.5" />;
@@ -2116,6 +2117,7 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
       case 'triangle_tube': return <Triangle className="h-3.5 w-3.5" />;
       case 'star_tube': return <Star className="h-3.5 w-3.5" />;
       case 'hex_tube': return <Hexagon className="h-3.5 w-3.5" />;
+      case 'fluted_tube': return <SlidersHorizontal className="h-3.5 w-3.5 rotate-90" />;
       case 'beads': return <Circle className="h-3.5 w-3.5" />;
       case 'cubes': return <Square className="h-3.5 w-3.5" />;
       case 'links': return <Link2 className="h-3.5 w-3.5" />;
@@ -2123,6 +2125,7 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
       case 'spikes': return <Triangle className="h-3.5 w-3.5 rotate-180" />;
       case 'gems': return <Gem className="h-3.5 w-3.5" />;
       case 'arrows_3d': return <Navigation className="h-3.5 w-3.5" />;
+      case 'canvas_swatches': return <Layers className="h-3.5 w-3.5" />;
       case 'sparkles': return <Sparkles className="h-3.5 w-3.5" />;
       case 'spray': return <Cloud className="h-3.5 w-3.5" />;
       case 'braid': return <Waves className="h-3.5 w-3.5 rotate-90" />;
@@ -2130,6 +2133,7 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
       case 'leaves': return <Leaf className="h-3.5 w-3.5" />;
       case 'petals': return <Flower2 className="h-3.5 w-3.5" />;
       case 'splatter_3d': return <Droplets className="h-3.5 w-3.5" />;
+      case 'mist_3d': return <Cloud className="h-3.5 w-3.5 opacity-70 scale-110" />;
     }
   };
 
@@ -2755,7 +2759,7 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
             <div className="flex-1 overflow-y-auto p-3">
               {inspectorTab === 'brush' && (
                 <div className="flex flex-col gap-3.5">
-                  {/* 28-Brush 3D Catalog */}
+                  {/* 32-Brush 3D Catalog */}
                   <div className="flex flex-col gap-2 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-card-bg)] p-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-1.5 text-[11px] font-bold">

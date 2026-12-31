@@ -28,6 +28,8 @@ export const BRUSHES: BrushDef[] = [
   { id: 'techpen', name: 'Tiralíneas Pro', cat: 'Entintado', soft: true, description: 'Punta calibrada de precisión constante para planos y manga', isNew: true },
   { id: 'bristleink', name: 'Cerdas Tinta', cat: 'Entintado', soft: false, description: 'Pincel chino de cerdas separadas con variación orgánica', isNew: true },
   { id: 'halftonepen', name: 'Pluma Halftone', cat: 'Entintado', soft: false, description: 'Núcleo de tinta negra rodeado de trama de puntos cómic', isNew: true },
+  { id: 'charcoalstick', name: 'Barra Carboncillo', cat: 'Entintado', soft: false, description: 'Barra ancha de carbón que muerde la trama del lienzo', isNew: true },
+  { id: 'reedpen', name: 'Pluma de Caña', cat: 'Entintado', soft: false, description: 'Plumilla rústica de trazo expresivo con descarga irregular', isNew: true },
 
   // Pintura
   { id: 'airbrush', name: 'Aerógrafo', cat: 'Pintura', soft: true, description: 'Difuminado suave para luces y gradientes' },
@@ -55,6 +57,12 @@ export const BRUSHES: BrushDef[] = [
   { id: 'glassglow', name: 'Cristal Luminoso', cat: 'Pintura', soft: true, description: 'Trazo vítreo translúcido con reflejo especular y halo', isNew: true },
   { id: 'neonfire', name: 'Fuego Neón', cat: 'Pintura', soft: true, description: 'Llama viva con núcleo incandescente y estela de calor', isNew: true },
   { id: 'oilcollage', name: 'Óleo Brocha Viva', cat: 'Pintura', soft: false, description: 'Brocha ancha con estrías de óleo espeso y borde vivo estilo collage', isNew: true },
+  { id: 'canvasoil', name: 'Óleo en Lienzo', cat: 'Pintura', soft: false, description: 'Empaste de óleo con cerdas y relieve que captura la urdimbre del lienzo', isNew: true },
+  { id: 'fanbrush', name: 'Brocha Abanico', cat: 'Pintura', soft: false, description: 'Cerdas abiertas en abanico ideales para cielos, nubes y follaje', isNew: true },
+  { id: 'drycanvas', name: 'Pincel Seco Lienzo', cat: 'Pintura', soft: false, description: 'Poco pigmento arrastrado solo sobre las crestas altas de la tela', isNew: true },
+  { id: 'filbert', name: 'Lengua de Gato', cat: 'Pintura', soft: false, description: 'Punta ovalada clásica de retrato con bordes fundidos y textura de lino', isNew: true },
+  { id: 'acrylicwet', name: 'Acrílico Húmedo', cat: 'Pintura', soft: false, description: 'Acrílico satinado con carga cremosa, brillo y veta textil sutil', isNew: true },
+  { id: 'paletteblade', name: 'Espátula Lienzo', cat: 'Pintura', soft: false, description: 'Corte plano de espátula con relieve luminoso que salta el grano del lienzo', isNew: true },
 
   // Texturas
   { id: 'cloud', name: 'Nube / Neblina', cat: 'Texturas', soft: true, description: 'Volumen atmosférico con múltiples motas suaves' },
@@ -82,6 +90,8 @@ export const BRUSHES: BrushDef[] = [
   { id: 'confetti', name: 'Confeti / Pétalos', cat: 'Texturas', soft: false, description: 'Láminas multicolores girando suavemente en el aire', isNew: true },
   { id: 'constellation', name: 'Constelación', cat: 'Texturas', soft: false, description: 'Nodos estelares unidos por finas líneas luminosas', isNew: true },
   { id: 'inksplatter', name: 'Salpicadura Tinta', cat: 'Texturas', soft: false, description: 'Gotas expresivas y motas de tinta proyectadas alrededor del trazo', isNew: true },
+  { id: 'linenweave', name: 'Textura Lienzo', cat: 'Texturas', soft: false, description: 'Estampado directo de tejido de lino cruzado (urdimbre y trama)', isNew: true },
+  { id: 'granulation', name: 'Granulado Acuarela', cat: 'Texturas', soft: false, description: 'Pigmento mineral que decanta en los valles del papel y lienzo', isNew: true },
 
   // Pixel Art
   { id: 'pixel', name: 'Pixel 1:1', cat: 'Pixel Art', soft: false, description: 'Píxel exacto sin antialiasing' },
@@ -101,6 +111,8 @@ export const BRUSHES: BrushDef[] = [
   { id: 'pixeldiamond', name: 'Rombo Pixel', cat: 'Pixel Art', soft: false, description: 'Sello geométrico en diamante nítido sin antialiasing', isNew: true },
   { id: 'pixelchain', name: 'Cadena Pixel 1:1', cat: 'Pixel Art', soft: false, description: 'Eslabones pixelados alineados a rejilla para bordes y adornos', isNew: true },
   { id: 'pixelarrow', name: 'Flecha Pixel', cat: 'Pixel Art', soft: false, description: 'Sello direccional de flecha pixelada alineada al ángulo del trazo', isNew: true },
+  { id: 'pixeldithergrad', name: 'Relleno Dither', cat: 'Pixel Art', soft: false, description: 'Pincel de sombra ordenada suave con borde pixelado retro', isNew: true },
+  { id: 'pixelstipple', name: 'Punteado Pixel', cat: 'Pixel Art', soft: false, description: 'Dispersión nítida 1:1 de píxeles para césped, piedra y textura retro', isNew: true },
 
   // Borradores
   { id: 'softeraser', name: 'Goma Suave', cat: 'Borradores', soft: true, description: 'Borrado difuminado progresivo' },

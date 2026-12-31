@@ -5755,7 +5755,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                 }`}
               >
                 {formatDimensionsPair(project.origW, project.origH)}
-                {!isMobileUI && <span className="hidden sm:inline"> · v0.78</span>}
+                {!isMobileUI && <span className="hidden sm:inline"> · v0.79</span>}
               </div>
             </button>
           )}
@@ -8462,7 +8462,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                       className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-card-bg)] px-3 py-2 text-xs font-semibold text-[var(--studio-accent)]"
                     >
                       <HelpCircle className="h-4 w-4" />
-                      Ver gestos táctiles y atajos (v0.78)
+                      Ver gestos táctiles y atajos (v0.79)
                     </button>
                   </div>
                 )}
