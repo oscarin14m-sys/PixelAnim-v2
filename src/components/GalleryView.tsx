@@ -338,7 +338,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
               )}
             </span>
             <span className="font-mono text-[11px] font-medium text-[var(--studio-muted)] tabular-nums">
-              v0.79
+              v0.80
             </span>
           </div>
         </div>

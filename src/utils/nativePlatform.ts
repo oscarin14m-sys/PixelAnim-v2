@@ -149,3 +149,18 @@ export interface NativeSystemInfo {
 export async function getNativeSystemInfo(): Promise<NativeSystemInfo | null> {
   return invokeNative<NativeSystemInfo>('get_system_info');
 }
+
+/**
+ * Opens an external http(s) URL in the OS default browser when running inside Tauri.
+ * Returns `true` if the native Rust opener succeeded, or `false` so callers can fall back.
+ */
+export async function nativeOpenExternalUrl(url: string): Promise<boolean> {
+  const tauri = getTauriInternals();
+  if (!tauri) return false;
+  try {
+    await tauri.invoke('open_external_url', { url });
+    return true;
+  } catch {
+    return false;
+  }
+}

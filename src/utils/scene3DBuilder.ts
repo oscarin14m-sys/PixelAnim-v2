@@ -195,7 +195,7 @@ function applyRainbowInstanceColors(
 }
 
 /**
- * Builds a volumetric 3D stroke mesh across all 32 3D brushes plus the straight line tool.
+ * Builds a volumetric 3D stroke mesh across all 36 3D brushes plus the straight line tool.
  */
 export function buildStrokeMesh(
   stroke: Scene3DStroke,
@@ -218,7 +218,7 @@ export function buildStrokeMesh(
   const finalize = (obj: THREE.Object3D): THREE.Object3D => {
     obj.name = `stroke_${stroke.id}`;
     obj.userData = tag;
-    const allowShadow = !transparent && matMode !== 'glass' && stroke.style !== 'sparkles' && stroke.style !== 'spray' && stroke.style !== 'petals' && stroke.style !== 'splatter_3d' && stroke.style !== 'mist_3d';
+    const allowShadow = !transparent && matMode !== 'glass' && stroke.style !== 'sparkles' && stroke.style !== 'spray' && stroke.style !== 'petals' && stroke.style !== 'splatter_3d' && stroke.style !== 'mist_3d' && stroke.style !== 'embers_3d';
     if (obj instanceof THREE.Mesh || obj instanceof THREE.InstancedMesh) {
       obj.castShadow = allowShadow;
       obj.receiveShadow = allowShadow;
@@ -380,7 +380,44 @@ export function buildStrokeMesh(
     return finalize(inst);
   }
 
-  // --- 3. Instanced evenly-spaced modular 3D brushes (beads, cubes, links, rings, spikes, gems, arrows_3d, canvas_swatches, dashed, leaves) ---
+  // --- 2e. Glowing floating pyramid embers ---
+  if (stroke.style === 'embers_3d') {
+    const totalCount = Math.min(200, Math.max(pts.length * 4, 8));
+    const emberGeo = new THREE.ConeGeometry(Math.max(0.022, safeSize * 0.2), Math.max(0.045, safeSize * 0.42), 4);
+    const emberMat = makeMat(stroke.materialMode || 'emissive', false);
+    emberMat.depthWrite = true;
+    if (emberMat instanceof THREE.MeshStandardMaterial) {
+      emberMat.emissiveIntensity = 1.0;
+    }
+    const inst = new THREE.InstancedMesh(emberGeo, emberMat, totalCount);
+    const dummy = new THREE.Object3D();
+    const spread = Math.min(18, Math.max(0.18, safeSize * 1.45));
+    for (let i = 0; i < totalCount; i++) {
+      const src = pts[i % pts.length];
+      const h1 = Math.sin(i * 41.7 + src.x * 63.1) * 43758.5453;
+      const h2 = Math.sin(i * 29.3 + src.y * 57.9) * 28461.1234;
+      const h3 = Math.sin(i * 73.1 + src.z * 31.7) * 19532.8765;
+      const r1 = (h1 - Math.floor(h1)) * 2 - 1;
+      const r2 = h2 - Math.floor(h2);
+      const r3 = (h3 - Math.floor(h3)) * 2 - 1;
+      // Embers drift slightly upward (+Y) to convey rising heat
+      dummy.position.set(
+        src.x + r1 * spread,
+        src.y + (r2 * 1.35 - 0.15) * spread,
+        src.z + r3 * spread
+      );
+      dummy.rotation.set(r1 * Math.PI, r2 * Math.PI * 2, r3 * Math.PI);
+      const s = 0.55 + r2 * 0.95;
+      dummy.scale.set(s * 0.9, s * 1.25, s * 0.9);
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+    if (stroke.rainbow) applyRainbowInstanceColors(inst, emberMat, totalCount);
+    return finalize(inst);
+  }
+
+  // --- 3. Instanced evenly-spaced modular 3D brushes (beads, cubes, links, rings, spikes, gems, arrows_3d, canvas_swatches, lantern_beads, dashed, leaves) ---
   if (
     stroke.style === 'beads' ||
     stroke.style === 'cubes' ||
@@ -390,6 +427,7 @@ export function buildStrokeMesh(
     stroke.style === 'gems' ||
     stroke.style === 'arrows_3d' ||
     stroke.style === 'canvas_swatches' ||
+    stroke.style === 'lantern_beads' ||
     stroke.style === 'dashed' ||
     stroke.style === 'leaves'
   ) {
@@ -410,9 +448,11 @@ export function buildStrokeMesh(
                     ? 2.45
                     : stroke.style === 'canvas_swatches'
                       ? 1.35
-                      : stroke.style === 'dashed'
-                        ? 3.1
-                        : 2.1;
+                      : stroke.style === 'lantern_beads'
+                        ? 2.15
+                        : stroke.style === 'dashed'
+                          ? 3.1
+                          : 2.1;
     const samples = samplePolylineEvenly(stroke.points, Math.max(0.08, safeSize * spacingMult), 130);
     const count = Math.max(1, samples.length);
 
@@ -422,8 +462,13 @@ export function buildStrokeMesh(
         ? 'metallic'
         : stroke.style === 'spikes' || stroke.style === 'gems'
           ? 'glass'
-          : 'standard';
+          : stroke.style === 'lantern_beads'
+            ? 'emissive'
+            : 'standard';
     const mat = makeMat(stroke.materialMode || defaultMode, false);
+    if (stroke.style === 'lantern_beads' && mat instanceof THREE.MeshStandardMaterial) {
+      mat.emissiveIntensity = 0.7;
+    }
 
     if (stroke.style === 'beads') {
       geo = new THREE.SphereGeometry(Math.max(0.032, radius * 0.95), 14, 12);
@@ -448,6 +493,9 @@ export function buildStrokeMesh(
         Math.max(0.018, safeSize * 0.22),
         Math.max(0.05, safeSize * 0.68)
       );
+    } else if (stroke.style === 'lantern_beads') {
+      const lr = Math.max(0.03, radius * 0.72);
+      geo = new THREE.CylinderGeometry(lr, lr, Math.max(0.06, safeSize * 1.15), 6);
     } else if (stroke.style === 'dashed') {
       geo = new THREE.CapsuleGeometry(Math.max(0.02, radius * 0.72), Math.max(0.06, safeSize * 1.15), 6, 10);
     } else {
@@ -510,6 +558,12 @@ export function buildStrokeMesh(
         dummy.rotateZ(Math.sin(i * 1.7) * 0.28);
         dummy.rotateX(0.32 + Math.cos(i * 1.3) * 0.14);
         dummy.scale.set(0.86 + (i % 3) * 0.16, 1, 0.9 + (i % 2) * 0.22);
+      } else if (stroke.style === 'lantern_beads') {
+        q.setFromUnitVectors(up, tVec);
+        dummy.quaternion.copy(q);
+        dummy.rotateY(i * 0.52);
+        const pulse = 0.88 + Math.sin(i * 1.1) * 0.16;
+        dummy.scale.set(pulse, 1.0 + (i % 2) * 0.14, pulse);
       } else if (stroke.style === 'dashed') {
         q.setFromUnitVectors(up, tVec);
         dummy.quaternion.copy(q);
@@ -843,6 +897,89 @@ export function buildStrokeMesh(
     fluteGeo.computeVertexNormals();
     if (stroke.rainbow) applyRainbowVertexColors(fluteGeo);
     return finalize(new THREE.Mesh(fluteGeo, makeMat(matMode, Boolean(stroke.rainbow))));
+  }
+
+  // --- 6g. Accordion-folded pleated ribbon ---
+  if (stroke.style === 'pleated_ribbon') {
+    const baseNormal = stroke.normal
+      ? new THREE.Vector3(stroke.normal[0], stroke.normal[1], stroke.normal[2]).normalize()
+      : getLayerNormal(layer);
+    const halfBase = Math.max(0.025, safeSize * 0.62);
+    if (pts.length <= 1) {
+      const p0 = pts[0] || new THREE.Vector3();
+      const g = new THREE.BoxGeometry(halfBase * 2, halfBase * 0.45, halfBase * 1.2);
+      g.translate(p0.x, p0.y, p0.z);
+      if (stroke.rainbow) applyRainbowVertexColors(g);
+      const m = makeMat(matMode, Boolean(stroke.rainbow));
+      m.side = THREE.DoubleSide;
+      return finalize(new THREE.Mesh(g, m));
+    }
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5);
+    const samples = curve.getPoints(Math.min(180, Math.max(24, pts.length * 8)));
+    const count = samples.length;
+    const positions = new Float32Array(count * 2 * 3);
+    const indices: number[] = [];
+    const tangent = new THREE.Vector3();
+    const side = new THREE.Vector3();
+    const foldNormal = new THREE.Vector3();
+    const fallbackN = new THREE.Vector3(0, 1, 0);
+    const pleatDepth = Math.max(0.02, safeSize * 0.32);
+
+    for (let i = 0; i < count; i++) {
+      const curr = samples[i];
+      if (i === 0) tangent.subVectors(samples[1], curr);
+      else if (i === count - 1) tangent.subVectors(curr, samples[count - 2]);
+      else tangent.subVectors(samples[i + 1], samples[i - 1]);
+      if (tangent.lengthSq() < 1e-8) tangent.set(1, 0, 0);
+      tangent.normalize();
+      side.crossVectors(tangent, baseNormal);
+      if (side.lengthSq() < 1e-6) side.crossVectors(tangent, fallbackN);
+      side.normalize();
+      foldNormal.crossVectors(side, tangent).normalize();
+
+      const t = i / (count - 1);
+      // Crisp accordion triangle wave alternating +1 / -1 along foldNormal
+      const phase = ((t * 8) % 1 + 1) % 1;
+      const tri = phase < 0.5 ? phase * 4 - 1 : 3 - phase * 4;
+      const endFade = stroke.tapered && count >= 4 ? 0.3 + 0.7 * Math.min(1, Math.min(t, 1 - t) * 5) : 1;
+      const hw = halfBase * endFade;
+      const ridge = tri * pleatDepth * endFade;
+
+      const base = i * 6;
+      positions[base] = curr.x + side.x * hw + foldNormal.x * ridge;
+      positions[base + 1] = curr.y + side.y * hw + foldNormal.y * ridge;
+      positions[base + 2] = curr.z + side.z * hw + foldNormal.z * ridge;
+      positions[base + 3] = curr.x - side.x * hw - foldNormal.x * ridge;
+      positions[base + 4] = curr.y - side.y * hw - foldNormal.y * ridge;
+      positions[base + 5] = curr.z - side.z * hw - foldNormal.z * ridge;
+    }
+    for (let i = 0; i < count - 1; i++) {
+      const a = i * 2;
+      indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    const pleatGeo = new THREE.BufferGeometry();
+    pleatGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    pleatGeo.setIndex(indices);
+    pleatGeo.computeVertexNormals();
+    if (stroke.rainbow) applyRainbowVertexColors(pleatGeo);
+    const pleatMat = makeMat(matMode, Boolean(stroke.rainbow));
+    pleatMat.side = THREE.DoubleSide;
+    return finalize(new THREE.Mesh(pleatGeo, pleatMat));
+  }
+
+  // --- 6h. Two-strand tightly twisted cord ---
+  if (stroke.style === 'twist_cord') {
+    const group = new THREE.Group();
+    const helR = Math.min(20, Math.max(0.06, radius * 0.56));
+    const strandR = Math.max(0.016, radius * 0.52);
+    const phases = [0, Math.PI];
+    for (let k = 0; k < 2; k++) {
+      const strandPts = generateHelixPhasePoints(stroke.points, helR, 2.2, phases[k]);
+      const g = buildTubeGeometryFromPoints(strandPts, strandR, 8, false);
+      if (stroke.rainbow) applyRainbowVertexColors(g);
+      group.add(new THREE.Mesh(g, makeMat(matMode)));
+    }
+    return finalize(group);
   }
 
   // --- 7. Volumetric tubes & faceted prisms ---

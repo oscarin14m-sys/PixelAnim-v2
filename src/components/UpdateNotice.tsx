@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowDownToLine, RefreshCw, Sparkles, X } from 'lucide-react';
+import { ArrowDownToLine, Check, Copy, RefreshCw, Sparkles, X } from 'lucide-react';
 import {
   APP_VERSION,
   AvailableUpdateInfo,
@@ -8,6 +8,7 @@ import {
   dismissUpdateVersion,
   getDismissedUpdateVersion,
 } from '../utils/appVersion';
+import { detectRuntimePlatform, nativeOpenExternalUrl } from '../utils/nativePlatform';
 
 export function useAppUpdateCheck() {
   const [update, setUpdate] = useState<AvailableUpdateInfo | null>(null);
@@ -48,11 +49,85 @@ export function useAppUpdateCheck() {
   return { update, checking, checkNow, dismiss };
 }
 
+async function copyTextSafe(text: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall through to execCommand fallback
+    }
+  }
+  if (typeof document !== 'undefined') {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 export const UpdatePendingBanner: React.FC<{
   update: AvailableUpdateInfo | null;
   onDismiss: () => void;
 }> = ({ update, onDismiss }) => {
+  const [copied, setCopied] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [showUrlFallback, setShowUrlFallback] = useState(false);
+
+  useEffect(() => {
+    setCopied(false);
+    setStatusMsg(null);
+    setShowUrlFallback(false);
+  }, [update?.version]);
+
   if (!update) return null;
+
+  const handleCopy = async () => {
+    const ok = await copyTextSafe(update.downloadUrl);
+    if (ok) {
+      setCopied(true);
+      setStatusMsg('Enlace copiado. Pégalo en tu navegador para descargar.');
+      window.setTimeout(() => setCopied(false), 2400);
+    } else {
+      setShowUrlFallback(true);
+    }
+  };
+
+  const handleDownloadClick = async (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const platform = detectRuntimePlatform();
+    if (!platform.isTauri) {
+      // Let native <a href target="_blank"> open in a new tab in standard browsers / PWAs
+      return;
+    }
+
+    e.preventDefault();
+    const opened = await nativeOpenExternalUrl(update.downloadUrl);
+    if (opened) {
+      setStatusMsg('Abriendo GitHub en tu navegador...');
+      return;
+    }
+
+    // Android WebView or fallback if OS opener failed: copy URL & expose selectable link
+    const ok = await copyTextSafe(update.downloadUrl);
+    setShowUrlFallback(true);
+    if (ok) {
+      setCopied(true);
+      setStatusMsg('Enlace copiado. Pégalo en Chrome o tu navegador.');
+    } else {
+      setStatusMsg('Copia el enlace de abajo y ábrelo en tu navegador.');
+    }
+  };
 
   return (
     <div
@@ -70,17 +145,42 @@ export const UpdatePendingBanner: React.FC<{
         <p className="mt-0.5 text-[11px] leading-snug text-[var(--studio-muted)]">
           {update.notes || `Tienes v${APP_VERSION}. Hay una versión más reciente disponible.`}
         </p>
-        <div className="mt-2 flex items-center gap-2">
+        {statusMsg && (
+          <p className="mt-1 text-[10px] font-semibold text-emerald-300" data-testid="text-update-status">
+            {statusMsg}
+          </p>
+        )}
+        {showUrlFallback && (
+          <input
+            type="text"
+            readOnly
+            value={update.downloadUrl}
+            onFocus={(ev) => ev.currentTarget.select()}
+            aria-label="Enlace de descarga"
+            className="mt-1.5 w-full rounded-md border border-[var(--studio-border)] bg-[var(--studio-surface)] px-2 py-1 font-mono text-[10px] text-[var(--studio-text)] outline-none"
+          />
+        )}
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <a
             href={update.downloadUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={handleDownloadClick}
             data-testid="link-download-update"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--studio-accent)] px-2.5 py-1 text-[11px] font-bold text-[var(--studio-accent-fg)] transition hover:brightness-110"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--studio-accent)] px-2.5 py-1 text-[11px] font-bold text-[var(--studio-accent-fg)] transition hover:brightness-110"
           >
             <ArrowDownToLine className="h-3.5 w-3.5" />
             <span>Descargar</span>
           </a>
+          <button
+            type="button"
+            onClick={() => void handleCopy()}
+            data-testid="btn-copy-update-link"
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface)] px-2 py-1 text-[11px] font-semibold text-[var(--studio-text)] transition hover:bg-[var(--studio-hover)]"
+          >
+            {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+            <span>{copied ? 'Copiado' : 'Copiar'}</span>
+          </button>
           <button
             type="button"
             onClick={onDismiss}

@@ -5755,7 +5755,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                 }`}
               >
                 {formatDimensionsPair(project.origW, project.origH)}
-                {!isMobileUI && <span className="hidden sm:inline"> · v0.79</span>}
+                {!isMobileUI && <span className="hidden sm:inline"> · v0.80</span>}
               </div>
             </button>
           )}
@@ -6898,6 +6898,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                           ...prev,
                           preset: p.id as LightPresetId,
                           color: p.color,
+                          shadowColor: p.shadowTint,
                           intensity: p.intensity,
                           radius: p.radius,
                           rays: p.rays,
@@ -6905,6 +6906,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                           castShadow: p.castShadow,
                           dustMotes: p.dustMotes,
                           lensFlare: p.lensFlare,
+                          ambientDarkness: p.ambientDarkness ?? 0,
                         }))
                       }
                       className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold transition ${
@@ -6920,8 +6922,17 @@ export const StudioView: React.FC<StudioViewProps> = ({
                 <input
                   type="color"
                   aria-label="Color de luz"
+                  title="Color de la luz"
                   value={lightConfig.color}
                   onChange={(e) => updateActiveLightConfig((prev) => ({ ...prev, color: e.target.value }))}
+                  className="h-5 w-6 shrink-0 cursor-pointer rounded border border-white/15 bg-transparent"
+                />
+                <input
+                  type="color"
+                  aria-label="Color de sombra"
+                  title="Color de la sombra y ambiente"
+                  value={lightConfig.shadowColor || '#17233f'}
+                  onChange={(e) => updateActiveLightConfig((prev) => ({ ...prev, shadowColor: e.target.value }))}
                   className="h-5 w-6 shrink-0 cursor-pointer rounded border border-white/15 bg-transparent"
                 />
                 <label className="flex shrink-0 items-center gap-1 font-mono text-[10px] text-[var(--studio-text)]">
@@ -6963,6 +6974,44 @@ export const StudioView: React.FC<StudioViewProps> = ({
                     className="w-11"
                   />
                 </label>
+                <label className="flex shrink-0 items-center gap-1 font-mono text-[10px] text-[var(--studio-text)]">
+                  <span>Borde {Math.round((lightConfig.rimStrength ?? 1) * 100)}%</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={150}
+                    value={Math.round((lightConfig.rimStrength ?? 1) * 100)}
+                    onChange={(e) =>
+                      updateActiveLightConfig((prev) => ({ ...prev, rimStrength: parseInt(e.target.value, 10) / 100 }))
+                    }
+                    className="w-11"
+                  />
+                </label>
+                <label className="flex shrink-0 items-center gap-1 font-mono text-[10px] text-[var(--studio-text)]">
+                  <span>Amb. {Math.round((lightConfig.ambientDarkness ?? 0) * 100)}%</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={85}
+                    value={Math.round((lightConfig.ambientDarkness ?? 0) * 100)}
+                    onChange={(e) =>
+                      updateActiveLightConfig((prev) => ({ ...prev, ambientDarkness: parseInt(e.target.value, 10) / 100 }))
+                    }
+                    className="w-11"
+                  />
+                </label>
+                <button
+                  type="button"
+                  title="Restablecer iluminación al preajuste"
+                  onClick={() =>
+                    updateActiveLightConfig((prev) =>
+                      createDefaultLightConfig(project.origW, project.origH, prev.preset)
+                    )
+                  }
+                  className="shrink-0 rounded-md border border-white/15 bg-white/5 px-1.5 py-0.5 text-[10px] font-bold text-[var(--studio-muted)] transition hover:text-white"
+                >
+                  ↺
+                </button>
               </div>
               {/* Row 2: Effect Toggles + Per-Layer Chips + Actions */}
               <div className="no-scrollbar flex items-center gap-1 overflow-x-auto whitespace-nowrap">
@@ -8462,7 +8511,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                       className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-card-bg)] px-3 py-2 text-xs font-semibold text-[var(--studio-accent)]"
                     >
                       <HelpCircle className="h-4 w-4" />
-                      Ver gestos táctiles y atajos (v0.79)
+                      Ver gestos táctiles y atajos (v0.80)
                     </button>
                   </div>
                 )}

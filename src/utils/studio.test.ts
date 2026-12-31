@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { buildZipBytes, computeCrc32, stringToUtf8Bytes } from './indexedDbStorage';
 import {
   detectRuntimePlatform,
+  nativeOpenExternalUrl,
   nativeReadTile,
   nativeSaveExportFile,
   nativeWriteTile,
@@ -671,15 +672,20 @@ test('v0.52 adds 6 new non-destructive VFX with clean disabled defaults and acti
   }
 });
 
-test('v0.54/v0.56 lightEngine provides 7 presets, default config, and exact opposite shadow direction', () => {
-  assert.equal(LIGHT_PRESETS.length, 7);
+test('lightEngine provides 10 presets, default config with shadowColor & ambientDarkness, and exact opposite shadow direction', () => {
+  assert.equal(LIGHT_PRESETS.length, 10);
   const presetIds = LIGHT_PRESETS.map((p) => p.id);
-  assert.deepEqual(presetIds, ['sun', 'sunset', 'golden', 'studio', 'spot', 'moon', 'neon']);
+  assert.deepEqual(presetIds, ['sun', 'sunset', 'golden', 'studio', 'spot', 'moon', 'neon', 'aurora', 'candle', 'dramatic']);
 
   const cfg = createDefaultLightConfig(800, 600, 'sunset');
   assert.equal(cfg.preset, 'sunset');
   assert.ok(cfg.x > 0 && cfg.x < 800);
   assert.ok(cfg.y > 0 && cfg.y < 600);
+
+  const candle = createDefaultLightConfig(800, 600, 'candle');
+  assert.equal(candle.preset, 'candle');
+  assert.ok(typeof candle.shadowColor === 'string' && candle.shadowColor.startsWith('#'));
+  assert.ok(typeof candle.ambientDarkness === 'number' && candle.ambientDarkness > 0);
 
   // Light straight above center -> shadow points straight down
   const dir = computeLightDirection(100, 0, 100, 100);
@@ -1568,16 +1574,17 @@ test('Suite Pro extras & 3D Pro engines: Bezier, Ruler, Easing, Audio, BoneRig, 
   assert.equal(parsed.children.length, 1);
 });
 
-test('ships 32 unique 3D brushes and 100 unique 2D brushes with valid Three.js meshes across standard, rainbow, and single-point paths', async () => {
+test('ships 36 unique 3D brushes and 108 unique 2D brushes with valid Three.js meshes across standard, rainbow, and single-point paths', async () => {
   const fs = await import('node:fs');
   const { getCanvasToothAlpha } = await import('./brushEngine');
-  assert.equal(BRUSHES.length, 100);
-  assert.equal(new Set(BRUSHES.map((b) => b.id)).size, 100);
+  assert.equal(BRUSHES.length, 108);
+  assert.equal(new Set(BRUSHES.map((b) => b.id)).size, 108);
   for (const id of [
     'techpen', 'bristleink', 'halftonepen', 'charcoalstick', 'reedpen',
     'glassglow', 'neonfire', 'oilcollage', 'canvasoil', 'fanbrush', 'drycanvas', 'filbert', 'acrylicwet', 'paletteblade',
     'confetti', 'constellation', 'inksplatter', 'linenweave', 'granulation',
     'pixeldiamond', 'pixelchain', 'pixelarrow', 'pixeldithergrad', 'pixelstipple',
+    'sumitip', 'micronpen', 'knifeimpasto', 'velvetwash', 'woodgrain', 'bokehsoft', 'pixelspark', 'pixelchecker',
   ]) {
     assert.ok(BRUSHES.some((b) => b.id === id), `Missing new 2D brush ${id}`);
   }
@@ -1592,15 +1599,18 @@ test('ships 32 unique 3D brushes and 100 unique 2D brushes with valid Three.js m
   }
   assert.ok(toothVals.size > 6, 'Canvas tooth should vary across warp and weft threads');
 
-  assert.equal(SCENE_3D_BRUSHES.length, 32);
+  assert.equal(SCENE_3D_BRUSHES.length, 36);
   const uniqueIds = new Set(SCENE_3D_BRUSHES.map((b) => b.id));
-  assert.equal(uniqueIds.size, 32);
-  for (const id of ['scallop_ribbon', 'brush_ribbon', 'hex_tube', 'fluted_tube', 'arrows_3d', 'canvas_swatches', 'splatter_3d', 'mist_3d']) {
+  assert.equal(uniqueIds.size, 36);
+  for (const id of [
+    'scallop_ribbon', 'brush_ribbon', 'hex_tube', 'fluted_tube', 'arrows_3d', 'canvas_swatches', 'splatter_3d', 'mist_3d',
+    'pleated_ribbon', 'twist_cord', 'lantern_beads', 'embers_3d',
+  ]) {
     assert.ok(SCENE_3D_BRUSHES.some((b) => b.id === id), `Missing new 3D brush ${id}`);
   }
   assert.equal(SCENE_3D_BRUSH_CATEGORIES.length, 5); // all + 4 categories
   for (const cat of ['cintas', 'volumen', 'modulos', 'fx'] as const) {
-    assert.equal(SCENE_3D_BRUSHES.filter((b) => b.category === cat).length, 8);
+    assert.equal(SCENE_3D_BRUSHES.filter((b) => b.category === cat).length, 9);
   }
 
   // Verify default config stores valid activeBrushStyle
@@ -1684,9 +1694,9 @@ test('ships 32 unique 3D brushes and 100 unique 2D brushes with valid Three.js m
     disposeObject3D(objDot);
   }
 
-  // Verify standalone build script targets v0.79
+  // Verify standalone build script targets v0.80
   const buildScript = fs.readFileSync('scripts/build-standalone.mjs', 'utf8');
-  assert.ok(buildScript.includes("PixelAnim_0.79.html"));
+  assert.ok(buildScript.includes("PixelAnim_0.80.html"));
 });
 
 import {
@@ -1870,6 +1880,7 @@ test('desktop/APK migration: sparse 100K tile engine with LRU swap, off-thread f
   assert.equal(await nativeWriteTile('p1', 'l1', 0, 0, new Uint8Array([1, 2])), false);
   assert.equal(await nativeReadTile('p1', 'l1', 0, 0), null);
   assert.equal(await nativeSaveExportFile('test.png', new Uint8Array([1])), null);
+  assert.equal(await nativeOpenExternalUrl('https://github.com/oscarin14m-sys/PixelAnim-v2/releases'), false);
 
   // 4. PWA manifest, PNG icons, service worker, and Tauri v2 + Rust files exist & are valid
   const manifest = JSON.parse(fs.readFileSync('public/manifest.webmanifest', 'utf8'));
@@ -1891,7 +1902,7 @@ test('desktop/APK migration: sparse 100K tile engine with LRU swap, off-thread f
   assert.ok(icoFrameCount >= 7, `Expected >= 7 ICO frames for crisp Windows icons, got ${icoFrameCount}`);
 
   const tauriConf = JSON.parse(fs.readFileSync('src-tauri/tauri.conf.json', 'utf8'));
-  assert.equal(tauriConf.version, '0.79.0');
+  assert.equal(tauriConf.version, '0.80.0');
   assert.equal(tauriConf.build.frontendDist, '../dist');
   assert.ok(fs.readFileSync('src-tauri/src/lib.rs', 'utf8').includes('mobile_entry_point'));
   assert.ok(fs.readFileSync('src-tauri/src/tile_store.rs', 'utf8').includes('sanitize_segment'));
@@ -1907,29 +1918,29 @@ test('desktop/APK migration: sparse 100K tile engine with LRU swap, off-thread f
 });
 
 test('in-app update checker compares versions accurately and parses GitHub Releases or custom JSON', () => {
-  assert.equal(APP_VERSION, '0.79');
-  assert.equal(normalizeVersionTag('v0.80'), '0.80');
-  assert.equal(compareVersions('0.80', '0.79'), 1);
-  assert.equal(compareVersions('0.79', '0.79'), 0);
-  assert.equal(compareVersions('0.70', '0.79'), -1);
+  assert.equal(APP_VERSION, '0.80');
+  assert.equal(normalizeVersionTag('v0.81'), '0.81');
+  assert.equal(compareVersions('0.81', '0.80'), 1);
+  assert.equal(compareVersions('0.80', '0.80'), 0);
+  assert.equal(compareVersions('0.79', '0.80'), -1);
   assert.equal(compareVersions('1.0.0', '0.99'), 1);
 
   const ghNew = parseUpdateCheckResponse(
     {
-      tag_name: 'v0.80',
-      html_url: 'https://github.com/oscarin14m-sys/PixelAnim-v2/releases/tag/v0.80',
+      tag_name: 'v0.81',
+      html_url: 'https://github.com/oscarin14m-sys/PixelAnim-v2/releases/tag/v0.81',
       body: 'Nuevos pinceles y mejoras 3D\nMás detalles',
     },
-    '0.79'
+    '0.80'
   );
   assert.ok(ghNew);
-  assert.equal(ghNew.version, '0.80');
+  assert.equal(ghNew.version, '0.81');
   assert.equal(ghNew.notes, 'Nuevos pinceles y mejoras 3D');
 
   // Equal, older, or empty array releases return null
-  assert.equal(parseUpdateCheckResponse([], '0.79'), null);
-  assert.equal(parseUpdateCheckResponse({ tag_name: 'v0.79' }, '0.79'), null);
-  assert.equal(parseUpdateCheckResponse({ tag_name: 'v0.70' }, '0.79'), null);
+  assert.equal(parseUpdateCheckResponse([], '0.80'), null);
+  assert.equal(parseUpdateCheckResponse({ tag_name: 'v0.80' }, '0.80'), null);
+  assert.equal(parseUpdateCheckResponse({ tag_name: 'v0.79' }, '0.80'), null);
 
   // Filters out drafts and prereleases and picks the highest published version
   const ghArr = parseUpdateCheckResponse(
@@ -1939,14 +1950,14 @@ test('in-app update checker compares versions accurately and parses GitHub Relea
       { tag_name: 'v0.82', html_url: 'https://github.com/oscarin14m-sys/PixelAnim-v2/releases/tag/v0.82' },
       { tag_name: 'v0.85', html_url: 'https://github.com/oscarin14m-sys/PixelAnim-v2/releases/tag/v0.85' },
     ],
-    '0.79'
+    '0.80'
   );
   assert.ok(ghArr && ghArr.version === '0.85');
 
   // Custom itch.io / JSON payload works too
   const custom = parseUpdateCheckResponse(
     { version: '0.81', downloadUrl: 'https://example.itch.io/pixelanim', notes: 'Correcciones' },
-    '0.79'
+    '0.80'
   );
   assert.ok(custom);
   assert.equal(custom.downloadUrl, 'https://example.itch.io/pixelanim');
@@ -1954,7 +1965,7 @@ test('in-app update checker compares versions accurately and parses GitHub Relea
   // Unsafe URLs fall back safely to GitHub Releases page
   const unsafe = parseUpdateCheckResponse(
     { version: '0.90', downloadUrl: 'javascript:alert(1)' },
-    '0.79'
+    '0.80'
   );
   assert.ok(unsafe && unsafe.downloadUrl.startsWith('https://github.com/'));
 

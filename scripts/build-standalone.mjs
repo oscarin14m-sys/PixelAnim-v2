@@ -6,7 +6,7 @@ const rootDir = process.cwd();
 const distDir = path.join(rootDir, 'dist');
 const distAssetsDir = path.join(distDir, 'assets');
 const publicDir = path.join(rootDir, 'public');
-const outputFileName = 'PixelAnim_0.79.html';
+const outputFileName = 'PixelAnim_0.80.html';
 
 function readCompiledCss() {
   if (!fs.existsSync(distAssetsDir)) {

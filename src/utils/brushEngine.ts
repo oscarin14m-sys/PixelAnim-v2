@@ -1837,6 +1837,135 @@ export function stampBrushPoint(
         }
         break;
       }
+      case 'sumitip': {
+        // Tapered calligraphic brush nib with wet ink core and dry trailing split
+        const ang = opts.strokeAngle ?? -0.4;
+        const len = Math.max(3, bs * 1.12);
+        const wid = Math.max(1.2, bs * 0.34);
+        const tooth = getCanvasToothAlpha(x, y);
+        ctx.translate(x, y);
+        ctx.rotate(ang);
+        ctx.globalAlpha = opts.opacity * (0.76 + tooth * 0.24);
+        ctx.beginPath();
+        ctx.moveTo(len * 0.62, 0);
+        ctx.quadraticCurveTo(0, -wid, -len * 0.56, -wid * 0.18);
+        ctx.quadraticCurveTo(0, wid, len * 0.62, 0);
+        ctx.fill();
+        ctx.globalAlpha = opts.opacity * 0.38;
+        ctx.fillRect(-len * 0.72, -wid * 0.52, len * 0.42, Math.max(0.7, wid * 0.2));
+        ctx.fillRect(-len * 0.68, wid * 0.34, len * 0.36, Math.max(0.7, wid * 0.18));
+        break;
+      }
+      case 'knifeimpasto': {
+        // Double-ridge palette knife impasto smear reacting to linen canvas grain
+        const ang = (opts.strokeAngle ?? -0.35) + Math.PI * 0.5;
+        const bladeW = Math.max(6, bs * 1.72);
+        const bladeH = Math.max(2.4, bs * 0.48);
+        const tooth = getCanvasToothAlpha(x, y);
+        ctx.translate(x, y);
+        ctx.rotate(ang);
+        ctx.fillStyle = activeColor;
+        ctx.globalAlpha = opts.opacity * (0.72 + tooth * 0.26);
+        ctx.fillRect(-bladeW * 0.5, -bladeH * 0.5, bladeW, bladeH);
+        // Leading specular ridge
+        ctx.fillStyle = `rgb(${Math.min(255, rgb.r + 58)},${Math.min(255, rgb.g + 58)},${Math.min(255, rgb.b + 58)})`;
+        ctx.globalAlpha = opts.opacity * 0.55;
+        ctx.fillRect(-bladeW * 0.48, -bladeH * 0.5, bladeW * 0.96, Math.max(0.8, bladeH * 0.24));
+        // Secondary mid ridge
+        ctx.globalAlpha = opts.opacity * 0.32;
+        ctx.fillRect(-bladeW * 0.42, 0, bladeW * 0.84, Math.max(0.7, bladeH * 0.16));
+        // Trailing dark groove
+        ctx.fillStyle = `rgb(${Math.max(0, rgb.r - 44)},${Math.max(0, rgb.g - 44)},${Math.max(0, rgb.b - 44)})`;
+        ctx.globalAlpha = opts.opacity * 0.42;
+        ctx.fillRect(-bladeW * 0.5, bladeH * 0.34, bladeW, Math.max(0.8, bladeH * 0.18));
+        break;
+      }
+      case 'velvetwash': {
+        // Silky translucent glazing dab ideal for skin tones, skies & atmospheric washes
+        const rx = Math.max(3, bs * 0.78);
+        const ry = Math.max(2.4, bs * 0.62);
+        const tooth = getCanvasToothAlpha(x, y);
+        ctx.translate(x, y);
+        ctx.rotate(opts.strokeAngle ?? 0);
+        const vg = ctx.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
+        vg.addColorStop(0, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * (0.2 + tooth * 0.14)).toFixed(3)})`);
+        vg.addColorStop(0.65, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * 0.11).toFixed(3)})`);
+        vg.addColorStop(1, `rgba(${rgb.r},${rgb.g},${rgb.b},0)`);
+        ctx.fillStyle = vg;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
+      case 'woodgrain': {
+        // Organic concentric wood rings & wavy grain streaks along stroke direction
+        const ang = opts.strokeAngle ?? 0;
+        const lines = Math.max(4, Math.min(10, Math.round(bs * 0.45)));
+        ctx.translate(x, y);
+        ctx.rotate(ang);
+        ctx.strokeStyle = activeColor;
+        ctx.lineCap = 'round';
+        for (let i = 0; i < lines; i++) {
+          const ly = (lines > 1 ? i / (lines - 1) - 0.5 : 0) * bs * 1.1;
+          const wave = Math.sin((x + y) * 0.06 + i * 1.4) * bs * 0.12;
+          const tooth = getCanvasToothAlpha(x, y + ly);
+          ctx.globalAlpha = opts.opacity * (0.38 + tooth * 0.48);
+          ctx.lineWidth = Math.max(0.7, bs * (i % 3 === 0 ? 0.09 : 0.055));
+          ctx.beginPath();
+          ctx.moveTo(-bs * 0.55, ly + wave);
+          ctx.quadraticCurveTo(0, ly - wave * 0.8, bs * 0.55, ly + wave);
+          ctx.stroke();
+        }
+        break;
+      }
+      case 'bokehsoft': {
+        // Out-of-focus optical camera lens bokeh disc with delicate glowing rim
+        const br = Math.max(4, bs * (0.58 + Math.random() * 0.34));
+        const ox = (Math.random() - 0.5) * bs * 0.85;
+        const oy = (Math.random() - 0.5) * bs * 0.85;
+        ctx.globalCompositeOperation = 'screen';
+        ctx.translate(x + ox, y + oy);
+        const bg = ctx.createRadialGradient(0, 0, br * 0.1, 0, 0, br);
+        bg.addColorStop(0, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * 0.12).toFixed(3)})`);
+        bg.addColorStop(0.78, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * 0.2).toFixed(3)})`);
+        bg.addColorStop(0.94, `rgba(${Math.min(255, rgb.r + 65)},${Math.min(255, rgb.g + 65)},${Math.min(255, rgb.b + 65)},${(opts.opacity * 0.48).toFixed(3)})`);
+        bg.addColorStop(1, `rgba(${rgb.r},${rgb.g},${rgb.b},0)`);
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(0, 0, br, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
+      case 'pixelspark': {
+        // Crisp 1:1 grid-snapped 4-point pixel sparkle star
+        const arm = Math.max(2, Math.round(bs * 0.55));
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = activeColor;
+        ctx.fillRect(px - arm, py, arm * 2 + 1, 1);
+        ctx.fillRect(px, py - arm, 1, arm * 2 + 1);
+        if (arm >= 3) {
+          ctx.fillRect(px - 1, py - 1, 3, 3);
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(px, py, 1, 1);
+        break;
+      }
+      case 'pixelchecker': {
+        // Crisp 2x2 repeating checkerboard block pattern for retro floors & shading
+        const rad = Math.max(1, Math.round(half));
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = activeColor;
+        for (let dy = -rad; dy <= rad; dy++) {
+          for (let dx = -rad; dx <= rad; dx++) {
+            const gx = px + dx;
+            const gy = py + dy;
+            if ((((Math.floor(gx / 2) + Math.floor(gy / 2)) & 1) === 0)) {
+              ctx.fillRect(gx, gy, 1, 1);
+            }
+          }
+        }
+        break;
+      }
       default:
         ctx.fillRect(px - half, py - half, Math.max(1, bs), Math.max(1, bs));
     }
@@ -1964,6 +2093,22 @@ function getBrushStepFactor(brushId: string, baseFactor: number): number {
       return 0.35;
     case 'pixelstipple':
       return 0.58;
+    case 'sumitip':
+      return 0.2;
+    case 'micronpen':
+      return 0.14;
+    case 'knifeimpasto':
+      return 0.26;
+    case 'velvetwash':
+      return 0.3;
+    case 'woodgrain':
+      return 0.32;
+    case 'bokehsoft':
+      return 1.25;
+    case 'pixelspark':
+      return 1.25;
+    case 'pixelchecker':
+      return 0.45;
     default:
       return baseFactor;
   }
@@ -1971,6 +2116,7 @@ function getBrushStepFactor(brushId: string, baseFactor: number): number {
 
 function getEffectiveBrushSize(brushId: string, size: number): number {
   if (brushId === 'mangaink') return Math.max(0.6, size * 0.55);
+  if (brushId === 'micronpen') return Math.max(0.5, size * 0.62);
   if (brushId === 'finebrush') return Math.max(0.8, size * 0.68);
   if (brushId === 'techpen') return Math.max(0.5, size * 0.78);
   if (brushId === 'silkink') return Math.max(0.8, size * 0.92);

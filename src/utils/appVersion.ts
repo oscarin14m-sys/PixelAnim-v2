@@ -5,7 +5,7 @@
  * Never throws or spams the console when offline or when no release is published yet.
  */
 
-export const APP_VERSION = '0.79';
+export const APP_VERSION = '0.80';
 export const UPDATE_REPO = 'oscarin14m-sys/PixelAnim-v2';
 export const UPDATE_CHECK_URL = `https://api.github.com/repos/${UPDATE_REPO}/releases?per_page=10`;
 export const UPDATE_FALLBACK_URL = `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`;
@@ -33,7 +33,7 @@ export function normalizeVersionTag(raw: string): string {
 }
 
 /**
- * Compares dotted numeric versions (`"0.79"` vs `"0.80"` vs `"1.0.0"`).
+ * Compares dotted numeric versions (`"0.80"` vs `"0.81"` vs `"1.0.0"`).
  * Returns `1` if `a > b`, `-1` if `a < b`, or `0` if equal.
  */
 export function compareVersions(a: string, b: string): -1 | 0 | 1 {

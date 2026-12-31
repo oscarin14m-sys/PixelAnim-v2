@@ -1682,7 +1682,7 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
   const handleExportJson = () => {
     setExportMenuOpen(false);
     const blob = new Blob(
-      [JSON.stringify({ version: '0.79', type: 'scene3d', name: title, scene3d: config }, null, 2)],
+      [JSON.stringify({ version: '0.80', type: 'scene3d', name: title, scene3d: config }, null, 2)],
       { type: 'application/json' }
     );
     const url = URL.createObjectURL(blob);
@@ -2134,6 +2134,10 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
       case 'petals': return <Flower2 className="h-3.5 w-3.5" />;
       case 'splatter_3d': return <Droplets className="h-3.5 w-3.5" />;
       case 'mist_3d': return <Cloud className="h-3.5 w-3.5 opacity-70 scale-110" />;
+      case 'pleated_ribbon': return <Activity className="h-3.5 w-3.5 rotate-180" />;
+      case 'twist_cord': return <Waves className="h-3.5 w-3.5 opacity-90" />;
+      case 'lantern_beads': return <Box className="h-3.5 w-3.5 rounded-sm" />;
+      case 'embers_3d': return <Zap className="h-3.5 w-3.5 text-amber-300" />;
     }
   };
 
@@ -2759,7 +2763,7 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
             <div className="flex-1 overflow-y-auto p-3">
               {inspectorTab === 'brush' && (
                 <div className="flex flex-col gap-3.5">
-                  {/* 32-Brush 3D Catalog */}
+                  {/* 36-Brush 3D Catalog */}
                   <div className="flex flex-col gap-2 rounded-xl border border-[var(--studio-border)] bg-[var(--studio-card-bg)] p-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-1.5 text-[11px] font-bold">

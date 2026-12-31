@@ -1,4 +1,14 @@
-export type LightPresetId = 'sun' | 'sunset' | 'golden' | 'studio' | 'spot' | 'moon' | 'neon';
+export type LightPresetId =
+  | 'sun'
+  | 'sunset'
+  | 'golden'
+  | 'studio'
+  | 'spot'
+  | 'moon'
+  | 'neon'
+  | 'aurora'
+  | 'candle'
+  | 'dramatic';
 
 export interface LightPresetDef {
   id: LightPresetId;
@@ -12,6 +22,7 @@ export interface LightPresetDef {
   castShadow: boolean;
   dustMotes: boolean;
   lensFlare: boolean;
+  ambientDarkness?: number; // 0..0.85
   blendMode: GlobalCompositeOperation;
 }
 
@@ -20,14 +31,16 @@ export interface LightConfig {
   x: number; // canvas coordinate
   y: number; // canvas coordinate
   color: string;
+  shadowColor?: string; // custom shadow tint overriding preset.shadowTint
   intensity: number; // 0.1..1.5
   radius: number; // 0.15..1.5
   rays: boolean;
   shadowStrength: number; // 0..1
   castShadow?: boolean; // projects a soft directional cast shadow behind illuminated objects
   dustMotes?: boolean; // subtle atmospheric bokeh/dust motes inside light cone
-  lensFlare?: boolean; // photographic aperture ghosts & subtle anamorphic streak
+  lensFlare?: boolean; // photographic aperture ghosts, starburst & subtle anamorphic streak
   rimStrength?: number; // 0..1.5 directional rim highlight intensity
+  ambientDarkness?: number; // 0..0.85 cinematic darkness falloff around the light source
   affectAllLayers?: boolean; // default true: illuminates all layers whose receiveLight !== false
 }
 
@@ -128,6 +141,52 @@ export const LIGHT_PRESETS: LightPresetDef[] = [
     castShadow: false,
     dustMotes: true,
     lensFlare: true,
+    ambientDarkness: 0.18,
+    blendMode: 'screen',
+  },
+  {
+    id: 'aurora',
+    label: 'Aurora',
+    color: '#2dd4bf',
+    shadowTint: '#0b1f33',
+    intensity: 0.92,
+    radius: 1.18,
+    rays: true,
+    shadowStrength: 0.44,
+    castShadow: false,
+    dustMotes: true,
+    lensFlare: false,
+    ambientDarkness: 0.24,
+    blendMode: 'screen',
+  },
+  {
+    id: 'candle',
+    label: 'Vela',
+    color: '#ffaa44',
+    shadowTint: '#2a1410',
+    intensity: 1.08,
+    radius: 0.62,
+    rays: false,
+    shadowStrength: 0.65,
+    castShadow: true,
+    dustMotes: true,
+    lensFlare: true,
+    ambientDarkness: 0.42,
+    blendMode: 'screen',
+  },
+  {
+    id: 'dramatic',
+    label: 'Dramática',
+    color: '#e0f2fe',
+    shadowTint: '#020617',
+    intensity: 1.24,
+    radius: 0.78,
+    rays: true,
+    shadowStrength: 0.78,
+    castShadow: true,
+    dustMotes: true,
+    lensFlare: true,
+    ambientDarkness: 0.48,
     blendMode: 'screen',
   },
 ];
@@ -147,6 +206,7 @@ export function createDefaultLightConfig(
     x: Math.round(canvasWidth * 0.22),
     y: Math.round(canvasHeight * 0.18),
     color: preset.color,
+    shadowColor: preset.shadowTint,
     intensity: preset.intensity,
     radius: preset.radius,
     rays: preset.rays,
@@ -155,6 +215,7 @@ export function createDefaultLightConfig(
     dustMotes: preset.dustMotes,
     lensFlare: preset.lensFlare,
     rimStrength: 1.0,
+    ambientDarkness: preset.ambientDarkness ?? 0,
     affectAllLayers: true,
   };
 }
@@ -296,9 +357,10 @@ export function renderLightEffectOnCanvas(
 
   const preset = getLightPreset(cfg.preset);
   const { r, g, b } = parseHexToRgb(cfg.color || preset.color);
-  const sh = parseHexToRgb(preset.shadowTint);
+  const sh = parseHexToRgb(cfg.shadowColor || preset.shadowTint);
   const intensity = Math.max(0.05, Math.min(1.5, cfg.intensity));
   const rimAmt = Math.max(0, Math.min(1.5, cfg.rimStrength ?? 1.0));
+  const ambientDark = Math.max(0, Math.min(0.85, cfg.ambientDarkness ?? preset.ambientDarkness ?? 0));
   const maxDim = Math.max(w, h);
   const rad = Math.max(24, maxDim * Math.max(0.15, Math.min(1.5, cfg.radius)));
   const dir = computeLightDirection(cfg.x, cfg.y, w / 2, h / 2);
@@ -435,6 +497,19 @@ export function renderLightEffectOnCanvas(
   }
 
   if (!doAtmosphere) return;
+
+  // 1e) Optional cinematic ambient darkness vignette anchored around the light source
+  if (ambientDark > 0.01 && !options?.drawIntoSeparateLightLayer) {
+    targetCtx.save();
+    targetCtx.globalCompositeOperation = 'multiply';
+    const vig = targetCtx.createRadialGradient(cfg.x, cfg.y, rad * 0.16, cfg.x, cfg.y, Math.max(w, h) * 1.15);
+    vig.addColorStop(0, 'rgba(255,255,255,1)');
+    vig.addColorStop(0.55, `rgba(${Math.round(255 - (255 - sh.r) * ambientDark * 0.55)},${Math.round(255 - (255 - sh.g) * ambientDark * 0.55)},${Math.round(255 - (255 - sh.b) * ambientDark * 0.55)},1)`);
+    vig.addColorStop(1, `rgba(${Math.round(255 - (255 - sh.r) * ambientDark)},${Math.round(255 - (255 - sh.g) * ambientDark)},${Math.round(255 - (255 - sh.b) * ambientDark)},1)`);
+    targetCtx.fillStyle = vig;
+    targetCtx.fillRect(0, 0, w, h);
+    targetCtx.restore();
+  }
 
   // 2) Dual-layer radial atmospheric scattering glow
   targetCtx.save();
@@ -580,6 +655,26 @@ export function renderLightEffectOnCanvas(
       targetCtx.fill();
       targetCtx.stroke();
     }
+
+    // Crisp 6-point optical diffraction starburst right on the light core
+    const starLen = coreR * 4.4;
+    const starW = Math.max(0.9, coreR * 0.11);
+    targetCtx.save();
+    targetCtx.translate(cfg.x, cfg.y);
+    for (let s = 0; s < 3; s++) {
+      targetCtx.save();
+      targetCtx.rotate((s * Math.PI) / 3);
+      const sg = targetCtx.createLinearGradient(-starLen, 0, starLen, 0);
+      sg.addColorStop(0, `rgba(${r},${g},${b},0)`);
+      sg.addColorStop(0.45, `rgba(${Math.min(255, r + 60)},${Math.min(255, g + 60)},${Math.min(255, b + 60)},${Math.min(0.4, intensity * 0.28).toFixed(3)})`);
+      sg.addColorStop(0.5, `rgba(255,255,255,${Math.min(0.75, intensity * 0.58).toFixed(3)})`);
+      sg.addColorStop(0.55, `rgba(${Math.min(255, r + 60)},${Math.min(255, g + 60)},${Math.min(255, b + 60)},${Math.min(0.4, intensity * 0.28).toFixed(3)})`);
+      sg.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      targetCtx.fillStyle = sg;
+      targetCtx.fillRect(-starLen, -starW * 0.5, starLen * 2, starW);
+      targetCtx.restore();
+    }
+    targetCtx.restore();
   }
   targetCtx.restore();
 }
