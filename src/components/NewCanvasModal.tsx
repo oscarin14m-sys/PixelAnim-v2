@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Clapperboard, Grid3X3, Lock, Sparkles, Unlock, X } from 'lucide-react';
 import { BG_QUICK_COLORS } from '../data/brushesAndTools';
-import { BackgroundConfig, ProjectType, RenderMode } from '../types/studio';
+import { BackgroundConfig, PaperSheetStyle, ProjectType, RenderMode } from '../types/studio';
 import { clampCanvasDim, formatDimCompact } from '../utils/canvasScale';
+import { PAPER_SHEET_STYLES, getPaperSheetMeta } from '../utils/paperStyles';
 import {
   SCENE_3D_BG_PRESETS,
   Scene3DBgPresetId,
@@ -100,7 +101,8 @@ export const NewCanvasModal: React.FC<NewCanvasModalProps> = ({
   const [height, setHeight] = useState(1350);
   const [aspectLocked, setAspectLocked] = useState(false);
   const [aspectRatio, setAspectRatio] = useState(1);
-  const [bgType, setBgType] = useState<'transparent' | 'white' | 'black' | 'custom'>('transparent');
+  const [bgType, setBgType] = useState<'transparent' | 'white' | 'black' | 'paper' | 'custom'>('transparent');
+  const [paperStyle, setPaperStyle] = useState<PaperSheetStyle>('notebook');
   const [bgColor, setBgColor] = useState('#4a90d9');
   const [bgColor2, setBgColor2] = useState('#1e293b');
   const [bgGradient, setBgGradient] = useState(false);
@@ -225,6 +227,18 @@ export const NewCanvasModal: React.FC<NewCanvasModalProps> = ({
       background = { type: 'solid', color: '#ffffff', color2: '#ffffff', angle: 135, presetId: 'white' };
     } else if (bgType === 'black') {
       background = { type: 'solid', color: '#000000', color2: '#000000', angle: 135, presetId: 'black' };
+    } else if (bgType === 'paper') {
+      const sheet = getPaperSheetMeta(paperStyle);
+      background = {
+        type: 'paper',
+        color: sheet.defaultColor,
+        color2: sheet.defaultColor,
+        angle: 135,
+        presetId: `paper_${sheet.id}`,
+        paperStyle: sheet.id,
+        paperWrinkles: sheet.defaultWrinkles,
+        paperBinding: sheet.supportsBinding,
+      };
     } else if (bgType === 'custom') {
       background = {
         type: bgGradient ? 'gradient' : 'solid',
@@ -830,12 +844,13 @@ export const NewCanvasModal: React.FC<NewCanvasModalProps> = ({
         {/* Initial Background */}
         <div className="rounded-lg border border-[var(--studio-border)] bg-[var(--studio-card-bg)] p-3">
           <span className="text-xs font-bold text-gray-200">Fondo inicial</span>
-          <div className="mt-2 grid grid-cols-4 gap-2">
+          <div className="mt-2 grid grid-cols-5 gap-1.5">
             {(
               [
                 { id: 'transparent', label: 'Transp.' },
                 { id: 'white', label: 'Blanco' },
                 { id: 'black', label: 'Negro' },
+                { id: 'paper', label: 'Hoja' },
                 { id: 'custom', label: 'Color' },
               ] as const
             ).map((opt) => (
@@ -843,7 +858,7 @@ export const NewCanvasModal: React.FC<NewCanvasModalProps> = ({
                 key={opt.id}
                 type="button"
                 onClick={() => setBgType(opt.id)}
-                className={`flex flex-col items-center gap-1 rounded-lg border p-2 text-[11px] font-semibold ${
+                className={`flex flex-col items-center gap-1 rounded-lg border p-1.5 text-[10px] font-semibold ${
                   bgType === opt.id
                     ? 'border-[var(--studio-accent)] bg-[var(--studio-surface)] text-white'
                     : 'border-[var(--studio-border)] bg-[var(--studio-panel)] text-[var(--studio-muted)]'
@@ -856,19 +871,45 @@ export const NewCanvasModal: React.FC<NewCanvasModalProps> = ({
                       ? { backgroundColor: '#ffffff' }
                       : opt.id === 'black'
                         ? { backgroundColor: '#000000' }
-                        : opt.id === 'custom'
-                          ? {
-                              background: bgGradient
-                                ? `linear-gradient(135deg, ${bgColor}, ${bgColor2})`
-                                : bgColor,
-                            }
-                          : undefined
+                        : opt.id === 'paper'
+                          ? { background: getPaperSheetMeta(paperStyle).previewBg }
+                          : opt.id === 'custom'
+                            ? {
+                                background: bgGradient
+                                  ? `linear-gradient(135deg, ${bgColor}, ${bgColor2})`
+                                  : bgColor,
+                              }
+                            : undefined
                   }
                 />
                 {opt.label}
               </button>
             ))}
           </div>
+
+          {bgType === 'paper' && (
+            <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+              {PAPER_SHEET_STYLES.map((sheet) => (
+                <button
+                  key={sheet.id}
+                  type="button"
+                  onClick={() => setPaperStyle(sheet.id)}
+                  title={sheet.description}
+                  className={`flex flex-col items-center gap-1 rounded-lg border p-1.5 text-[10px] font-semibold ${
+                    paperStyle === sheet.id
+                      ? 'border-[var(--studio-accent)] bg-[var(--studio-surface)] text-white'
+                      : 'border-[var(--studio-border)] bg-[var(--studio-panel)] text-[var(--studio-muted)]'
+                  }`}
+                >
+                  <span
+                    className="h-5 w-full rounded border border-black/25"
+                    style={{ background: sheet.previewBg }}
+                  />
+                  <span className="truncate w-full text-center">{sheet.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
 
           {bgType === 'custom' && (
             <div className="mt-2.5 flex flex-col gap-2">

@@ -1,4 +1,5 @@
 import { BackgroundConfig, Layer, LayerEffects, Project } from '../types/studio';
+import { drawPaperSheetToCtx } from './paperStyles';
 import { hexToRgb } from './color';
 import { evaluateLayerTrackAtTime } from './keyframeEngine';
 import { doesLayerReceiveLight, renderLightEffectOnCanvas } from './lightEngine';
@@ -77,6 +78,20 @@ export function drawBackgroundToCtx(
     g.addColorStop(1, bg.color2 || '#1e293b');
     ctx.fillStyle = g;
     ctx.fillRect(x, y, w, h);
+    return;
+  }
+  if (bg.type === 'paper') {
+    drawPaperSheetToCtx(
+      ctx,
+      x,
+      y,
+      w,
+      h,
+      bg.paperStyle || 'notebook',
+      bg.color,
+      bg.paperWrinkles,
+      bg.paperBinding
+    );
     return;
   }
   ctx.fillStyle = bg.color || '#ffffff';

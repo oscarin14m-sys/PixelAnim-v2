@@ -659,7 +659,7 @@ export function buildSpriteSheetMetadata(
   });
 
   return {
-    app: 'PixelAnim Studio v0.80',
+    app: 'PixelAnim Studio v0.81',
     image: imageName,
     frameWidth: frameW,
     frameHeight: frameH,

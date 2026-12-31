@@ -26,7 +26,11 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - name: Configure Android SDK & NDK (uses runner SDK directly)
+      - name: Install Linux build utilities
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential curl unzip pkg-config libssl-dev
+      - name: Configure Android SDK & NDK
         run: |
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           if [ ! -d "$SDK_DIR" ]; then
@@ -55,11 +59,30 @@ jobs:
           fi
           echo "Using sdkmanager: $SDKMANAGER"
           yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses > /dev/null || true
-          "$SDKMANAGER" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264"
+          "$SDKMANAGER" --sdk_root="$SDK_DIR" \
+            "platform-tools" \
+            "platforms;android-34" \
+            "platforms;android-35" \
+            "platforms;android-36" \
+            "build-tools;34.0.0" \
+            "build-tools;35.0.0" \
+            "build-tools;36.0.0" || true
+          # Install NDK 27 LTS (preferred by Tauri v2 & Rust stable) with fallback to 26.3
+          if ! "$SDKMANAGER" --sdk_root="$SDK_DIR" "ndk;27.2.12479018"; then
+            "$SDKMANAGER" --sdk_root="$SDK_DIR" "ndk;26.3.11579264"
+          fi
+          NDK_DIR="$(ls -d "$SDK_DIR/ndk/"* 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$NDK_DIR" ] || [ ! -d "$NDK_DIR" ]; then
+            echo "No Android NDK found under $SDK_DIR/ndk/"
+            exit 1
+          fi
+          echo "Selected NDK: $NDK_DIR"
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
-          echo "NDK_HOME=$SDK_DIR/ndk/26.3.11579264" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_HOME=$SDK_DIR/ndk/26.3.11579264" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$NDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$NDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$NDK_DIR" >> "$GITHUB_ENV"
+          echo "SDKMANAGER_BIN=$SDKMANAGER" >> "$GITHUB_ENV"
           echo "$SDK_DIR/platform-tools" >> "$GITHUB_PATH"
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
       - uses: dtolnay/rust-toolchain@stable
@@ -69,17 +92,47 @@ jobs:
         run: |
           rm -f package-lock.json
           npm install --no-audit --no-fund --legacy-peer-deps
-      - name: Verify TypeScript and unit tests
+      - name: Verify TypeScript, tests, and frontend dist
         run: |
           npm run lint
           npx --yes tsx --test src/utils/studio.test.ts
-      - name: Initialize Android project & launcher icons
+          npm run build
+      - name: Initialize Android project, align Gradle SDK & launcher icons
         run: |
-          npx @tauri-apps/cli@2 android init --ci
-          npx @tauri-apps/cli@2 icon src-tauri/icons/icon.png
-      # Build debug APK so it installs immediately on Android phones without needing a keystore
+          npx --yes @tauri-apps/cli@2 android init --ci
+          echo "sdk.dir=$ANDROID_HOME" > src-tauri/gen/android/local.properties
+          # Ensure whatever compileSdk Tauri generated is actually installed
+          GRADLE_FILE="src-tauri/gen/android/app/build.gradle.kts"
+          if [ -f "$GRADLE_FILE" ]; then
+            REQ_SDK="$(grep -oE 'compileSdk\s*=\s*[0-9]+' "$GRADLE_FILE" | grep -oE '[0-9]+' | head -n 1 || true)"
+            if [ -n "$REQ_SDK" ] && [ ! -d "$ANDROID_HOME/platforms/android-$REQ_SDK" ]; then
+              echo "Installing requested platforms;android-$REQ_SDK..."
+              yes | "$SDKMANAGER_BIN" --sdk_root="$ANDROID_HOME" "platforms;android-$REQ_SDK" || true
+            fi
+            if [ -n "$REQ_SDK" ]; then
+              echo "android.suppressUnsupportedCompileSdk=$REQ_SDK" >> src-tauri/gen/android/gradle.properties
+            fi
+          fi
+          if ! grep -q 'org.gradle.jvmargs' src-tauri/gen/android/gradle.properties 2>/dev/null; then
+            echo "org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8" >> src-tauri/gen/android/gradle.properties
+          fi
+          # Ensure INTERNET permission exists so the in-app update checker works on Android
+          MANIFEST="src-tauri/gen/android/app/src/main/AndroidManifest.xml"
+          if [ -f "$MANIFEST" ] && ! grep -q 'android.permission.INTERNET' "$MANIFEST"; then
+            sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET" />\n    <application|' "$MANIFEST"
+          fi
+          npx --yes @tauri-apps/cli@2 icon src-tauri/icons/icon.png
+      # Build debug APK with both arm64-v8a & armeabi-v7a so it installs on modern and older Android phones without a keystore
       - name: Build installable Android APK
-        run: npx @tauri-apps/cli@2 android build --apk --debug --target aarch64
+        run: npx --yes @tauri-apps/cli@2 android build --apk --debug --target aarch64 --target armv7
+      - name: Show built APK diagnostics on completion
+        if: always()
+        run: |
+          echo "JAVA_HOME=${JAVA_HOME:-}"
+          echo "ANDROID_HOME=${ANDROID_HOME:-}"
+          echo "NDK_HOME=${NDK_HOME:-}"
+          ls -lh src-tauri/gen/android/app/build/outputs/apk/*/*/*.apk 2>/dev/null || true
+          ls -lh src-tauri/gen/android/app/build/outputs/apk/*/*.apk 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with:
           name: PixelAnim-Studio-Android-APK

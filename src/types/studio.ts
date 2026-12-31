@@ -309,12 +309,25 @@ export interface Frame {
   layerData: Record<string, string | null>;
 }
 
+export type PaperSheetStyle =
+  | 'notebook'
+  | 'notebook_grid'
+  | 'notebook_dotted'
+  | 'watercolor_paper'
+  | 'parchment'
+  | 'crumpled_paper';
+
 export interface BackgroundConfig {
-  type: 'transparent' | 'solid' | 'gradient';
+  type: 'transparent' | 'solid' | 'gradient' | 'paper';
   color: string;
   color2: string;
   angle: number;
   presetId: string;
+  paperStyle?: PaperSheetStyle;
+  /** Wrinkle & fold intensity 0..100 for paper sheets */
+  paperWrinkles?: number;
+  /** Show left spiral/ring binding holes on notebook sheets */
+  paperBinding?: boolean;
 }
 
 export interface BgOptions {

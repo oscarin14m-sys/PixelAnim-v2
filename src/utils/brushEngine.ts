@@ -1966,6 +1966,219 @@ export function stampBrushPoint(
         }
         break;
       }
+      case 'wcwash': {
+        // Broad translucent cold-press watercolor wash with gentle wobble, paper tooth & soft dark drying rim
+        const r = Math.max(3.5, bs * 0.68);
+        const tooth = getCanvasToothAlpha(x, y);
+        const dr = Math.max(0, rgb.r - 28);
+        const dg = Math.max(0, rgb.g - 24);
+        const db = Math.max(0, rgb.b - 18);
+        ctx.translate(x, y);
+        ctx.rotate(opts.strokeAngle ?? 0);
+        const lobes = 9;
+        ctx.beginPath();
+        for (let i = 0; i <= lobes; i++) {
+          const a = (i / lobes) * Math.PI * 2;
+          const wob = 0.86 + 0.14 * Math.sin(a * 3 + x * 0.09 + y * 0.07);
+          const lx = Math.cos(a) * r * wob * 1.12;
+          const ly = Math.sin(a) * r * wob * 0.92;
+          if (i === 0) ctx.moveTo(lx, ly);
+          else ctx.lineTo(lx, ly);
+        }
+        ctx.closePath();
+        const wg = ctx.createRadialGradient(0, 0, r * 0.12, 0, 0, r * 1.15);
+        wg.addColorStop(0, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * (0.14 + tooth * 0.08)).toFixed(3)})`);
+        wg.addColorStop(0.7, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * 0.17).toFixed(3)})`);
+        wg.addColorStop(0.92, `rgba(${dr},${dg},${db},${(opts.opacity * 0.28).toFixed(3)})`);
+        wg.addColorStop(1, `rgba(${dr},${dg},${db},0)`);
+        ctx.fillStyle = wg;
+        ctx.fill();
+        // Subtle mineral sediment specks inside the wash
+        const specks = Math.max(2, Math.min(10, Math.round(bs * 0.25)));
+        ctx.fillStyle = `rgb(${dr},${dg},${db})`;
+        for (let i = 0; i < specks; i++) {
+          const ang = hashNoise(x + i, y, 41) * Math.PI * 2;
+          const dist = Math.sqrt(hashNoise(x, y + i, 53)) * r * 0.78;
+          ctx.globalAlpha = opts.opacity * (0.06 + (1 - tooth) * 0.1);
+          ctx.beginPath();
+          ctx.arc(Math.cos(ang) * dist, Math.sin(ang) * dist, Math.max(0.7, r * 0.14), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        break;
+      }
+      case 'wcwetedge': {
+        // Classic coffee-ring watercolor pooling: watery translucent center + rich saturated capillary rim
+        const r = Math.max(3.5, bs * 0.62);
+        const dr = Math.max(0, rgb.r - 42);
+        const dg = Math.max(0, rgb.g - 38);
+        const db = Math.max(0, rgb.b - 28);
+        ctx.translate(x, y);
+        const wg = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r);
+        wg.addColorStop(0, `rgba(${Math.min(255, rgb.r + 18)},${Math.min(255, rgb.g + 18)},${Math.min(255, rgb.b + 18)},${(opts.opacity * 0.08).toFixed(3)})`);
+        wg.addColorStop(0.68, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * 0.13).toFixed(3)})`);
+        wg.addColorStop(0.88, `rgba(${dr},${dg},${db},${(opts.opacity * 0.44).toFixed(3)})`);
+        wg.addColorStop(1, `rgba(${dr},${dg},${db},0)`);
+        ctx.fillStyle = wg;
+        ctx.beginPath();
+        const segs = 10;
+        for (let i = 0; i <= segs; i++) {
+          const a = (i / segs) * Math.PI * 2;
+          const wob = 0.88 + 0.12 * Math.sin(a * 4 + (x + y) * 0.11);
+          const px2 = Math.cos(a) * r * wob;
+          const py2 = Math.sin(a) * r * wob;
+          if (i === 0) ctx.moveTo(px2, py2);
+          else ctx.lineTo(px2, py2);
+        }
+        ctx.closePath();
+        ctx.fill();
+        break;
+      }
+      case 'wcbloom': {
+        // Multi-lobe organic watercolor blotch with overlapping pooled petals & feathered backrun halo
+        const baseR = Math.max(4, bs * 0.62);
+        const dr = Math.max(0, rgb.r - 36);
+        const dg = Math.max(0, rgb.g - 32);
+        const db = Math.max(0, rgb.b - 24);
+        ctx.translate(x, y);
+        const count = 4;
+        for (let i = 0; i < count; i++) {
+          const a = hashNoise(i, x * 0.3 + y, 67) * Math.PI * 2;
+          const d = baseR * (0.18 + hashNoise(i, y * 0.3, 71) * 0.38);
+          const lr = baseR * (0.55 + hashNoise(i, x, 79) * 0.42);
+          const lx = Math.cos(a) * d;
+          const ly = Math.sin(a) * d;
+          const bg = ctx.createRadialGradient(lx, ly, lr * 0.1, lx, ly, lr);
+          bg.addColorStop(0, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * 0.12).toFixed(3)})`);
+          bg.addColorStop(0.72, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * 0.18).toFixed(3)})`);
+          bg.addColorStop(0.9, `rgba(${dr},${dg},${db},${(opts.opacity * 0.34).toFixed(3)})`);
+          bg.addColorStop(1, `rgba(${dr},${dg},${db},0)`);
+          ctx.fillStyle = bg;
+          ctx.beginPath();
+          ctx.arc(lx, ly, lr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        break;
+      }
+      case 'wcbleed': {
+        // Wet-on-wet bleeding pigment with soft feathered tendrils creeping along paper fibers
+        const r = Math.max(3, bs * 0.5);
+        ctx.translate(x, y);
+        const cg = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.15);
+        cg.addColorStop(0, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * 0.24).toFixed(3)})`);
+        cg.addColorStop(0.7, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * 0.12).toFixed(3)})`);
+        cg.addColorStop(1, `rgba(${rgb.r},${rgb.g},${rgb.b},0)`);
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2);
+        ctx.fill();
+        const tendrils = Math.max(5, Math.min(12, Math.round(bs * 0.35)));
+        for (let i = 0; i < tendrils; i++) {
+          const a = hashNoise(i + x, y, 83) * Math.PI * 2;
+          const dist = r * (0.55 + hashNoise(x, i + y, 97) * 0.85);
+          const tr = r * (0.28 + hashNoise(i, x + y, 101) * 0.28);
+          const tx = Math.cos(a) * dist;
+          const ty = Math.sin(a) * dist;
+          const tg = ctx.createRadialGradient(tx, ty, 0, tx, ty, tr);
+          tg.addColorStop(0, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * 0.14).toFixed(3)})`);
+          tg.addColorStop(1, `rgba(${rgb.r},${rgb.g},${rgb.b},0)`);
+          ctx.fillStyle = tg;
+          ctx.beginPath();
+          ctx.arc(tx, ty, tr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        break;
+      }
+      case 'wcflat': {
+        // Broad flat squirrel-hair watercolor chisel brush with translucent bands & darker seam edges
+        const bw = Math.max(6, bs * 1.35);
+        const bh = Math.max(2.6, bs * 0.44);
+        const dr = Math.max(0, rgb.r - 30);
+        const dg = Math.max(0, rgb.g - 26);
+        const db = Math.max(0, rgb.b - 20);
+        ctx.translate(x, y);
+        ctx.rotate((opts.strokeAngle ?? 0) + 0.12);
+        const g = ctx.createLinearGradient(-bw * 0.5, 0, bw * 0.5, 0);
+        g.addColorStop(0, `rgba(${dr},${dg},${db},${(opts.opacity * 0.34).toFixed(3)})`);
+        g.addColorStop(0.14, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * 0.18).toFixed(3)})`);
+        g.addColorStop(0.5, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * 0.14).toFixed(3)})`);
+        g.addColorStop(0.86, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * 0.2).toFixed(3)})`);
+        g.addColorStop(1, `rgba(${dr},${dg},${db},${(opts.opacity * 0.36).toFixed(3)})`);
+        ctx.fillStyle = g;
+        ctx.fillRect(-bw * 0.5, -bh * 0.5, bw, bh);
+        break;
+      }
+      case 'wcdry': {
+        // Low-water watercolor dragged across cold-press cotton peaks leaving sparkling paper tooth gaps
+        const count = Math.max(5, Math.min(20, Math.round(bs * 0.65)));
+        const toothCenter = getCanvasToothAlpha(x, y);
+        ctx.translate(x, y);
+        ctx.rotate(opts.strokeAngle ?? 0);
+        ctx.fillStyle = activeColor;
+        for (let i = 0; i < count; i++) {
+          const ly = (count > 1 ? i / (count - 1) - 0.5 : 0) * bs * 1.05;
+          const lx = (Math.random() - 0.5) * bs * 0.28;
+          const localTooth = getCanvasToothAlpha(x + lx, y + ly);
+          // Only pigment peaks that catch the brush tip
+          if (localTooth < 0.42 && i % 2 === 0) continue;
+          ctx.globalAlpha = opts.opacity * (0.14 + localTooth * toothCenter * 0.42);
+          ctx.fillRect(lx - bs * 0.18, ly - 0.7, bs * 0.36, Math.max(0.8, bs * 0.085));
+        }
+        break;
+      }
+      case 'wcsplatter': {
+        // Expressive flicked watercolor droplets with tiny translucent wet rings & dried dark edges
+        const drops = Math.max(3, Math.min(10, Math.round(bs * 0.35)));
+        const dr = Math.max(0, rgb.r - 40);
+        const dg = Math.max(0, rgb.g - 36);
+        const db = Math.max(0, rgb.b - 28);
+        for (let i = 0; i < drops; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const dist = Math.pow(Math.random(), 0.75) * bs * 1.15;
+          const dx = x + Math.cos(a) * dist;
+          const dy = y + Math.sin(a) * dist;
+          const drad = Math.max(1.1, bs * (0.06 + Math.random() * 0.2));
+          const dgGrad = ctx.createRadialGradient(dx, dy, drad * 0.12, dx, dy, drad);
+          dgGrad.addColorStop(0, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * 0.16).toFixed(3)})`);
+          dgGrad.addColorStop(0.75, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * 0.26).toFixed(3)})`);
+          dgGrad.addColorStop(0.92, `rgba(${dr},${dg},${db},${(opts.opacity * 0.62).toFixed(3)})`);
+          dgGrad.addColorStop(1, `rgba(${dr},${dg},${db},0)`);
+          ctx.fillStyle = dgGrad;
+          ctx.beginPath();
+          ctx.arc(dx, dy, drad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        break;
+      }
+      case 'wcsalt': {
+        // Authentic watercolor salt-bloom crystalline starbursts displacing wet pigment outward
+        const crystals = Math.max(2, Math.min(6, Math.round(bs * 0.16)));
+        for (let i = 0; i < crystals; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const dist = Math.random() * bs * 0.65;
+          const cx = x + Math.cos(a) * dist;
+          const cy = y + Math.sin(a) * dist;
+          const cr = Math.max(2.5, bs * (0.24 + Math.random() * 0.26));
+          const sg = ctx.createRadialGradient(cx, cy, cr * 0.08, cx, cy, cr);
+          sg.addColorStop(0, `rgba(255,254,250,${(opts.opacity * 0.42).toFixed(3)})`);
+          sg.addColorStop(0.45, `rgba(255,253,248,${(opts.opacity * 0.16).toFixed(3)})`);
+          sg.addColorStop(0.78, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * 0.34).toFixed(3)})`);
+          sg.addColorStop(1, `rgba(${rgb.r},${rgb.g},${rgb.b},0)`);
+          ctx.fillStyle = sg;
+          ctx.beginPath();
+          const pts = 7;
+          for (let j = 0; j <= pts * 2; j++) {
+            const pa = (j / (pts * 2)) * Math.PI * 2;
+            const pr = j % 2 === 0 ? cr : cr * 0.56;
+            const sx = cx + Math.cos(pa) * pr;
+            const sy = cy + Math.sin(pa) * pr;
+            if (j === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+        break;
+      }
       default:
         ctx.fillRect(px - half, py - half, Math.max(1, bs), Math.max(1, bs));
     }
@@ -2109,6 +2322,22 @@ function getBrushStepFactor(brushId: string, baseFactor: number): number {
       return 1.25;
     case 'pixelchecker':
       return 0.45;
+    case 'wcwash':
+      return 0.28;
+    case 'wcwetedge':
+      return 0.32;
+    case 'wcbloom':
+      return 0.78;
+    case 'wcbleed':
+      return 0.38;
+    case 'wcflat':
+      return 0.22;
+    case 'wcdry':
+      return 0.26;
+    case 'wcsplatter':
+      return 0.85;
+    case 'wcsalt':
+      return 0.88;
     default:
       return baseFactor;
   }

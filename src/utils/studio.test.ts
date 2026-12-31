@@ -1574,17 +1574,18 @@ test('Suite Pro extras & 3D Pro engines: Bezier, Ruler, Easing, Audio, BoneRig, 
   assert.equal(parsed.children.length, 1);
 });
 
-test('ships 36 unique 3D brushes and 108 unique 2D brushes with valid Three.js meshes across standard, rainbow, and single-point paths', async () => {
+test('ships 36 unique 3D brushes and 116 unique 2D brushes with valid Three.js meshes across standard, rainbow, and single-point paths', async () => {
   const fs = await import('node:fs');
   const { getCanvasToothAlpha } = await import('./brushEngine');
-  assert.equal(BRUSHES.length, 108);
-  assert.equal(new Set(BRUSHES.map((b) => b.id)).size, 108);
+  assert.equal(BRUSHES.length, 116);
+  assert.equal(new Set(BRUSHES.map((b) => b.id)).size, 116);
   for (const id of [
     'techpen', 'bristleink', 'halftonepen', 'charcoalstick', 'reedpen',
     'glassglow', 'neonfire', 'oilcollage', 'canvasoil', 'fanbrush', 'drycanvas', 'filbert', 'acrylicwet', 'paletteblade',
     'confetti', 'constellation', 'inksplatter', 'linenweave', 'granulation',
     'pixeldiamond', 'pixelchain', 'pixelarrow', 'pixeldithergrad', 'pixelstipple',
     'sumitip', 'micronpen', 'knifeimpasto', 'velvetwash', 'woodgrain', 'bokehsoft', 'pixelspark', 'pixelchecker',
+    'wcwash', 'wcwetedge', 'wcbloom', 'wcbleed', 'wcflat', 'wcdry', 'wcsplatter', 'wcsalt',
   ]) {
     assert.ok(BRUSHES.some((b) => b.id === id), `Missing new 2D brush ${id}`);
   }
@@ -1694,9 +1695,9 @@ test('ships 36 unique 3D brushes and 108 unique 2D brushes with valid Three.js m
     disposeObject3D(objDot);
   }
 
-  // Verify standalone build script targets v0.80
+  // Verify standalone build script targets v0.81
   const buildScript = fs.readFileSync('scripts/build-standalone.mjs', 'utf8');
-  assert.ok(buildScript.includes("PixelAnim_0.80.html"));
+  assert.ok(buildScript.includes("PixelAnim_0.81.html"));
 });
 
 import {
@@ -1902,7 +1903,7 @@ test('desktop/APK migration: sparse 100K tile engine with LRU swap, off-thread f
   assert.ok(icoFrameCount >= 7, `Expected >= 7 ICO frames for crisp Windows icons, got ${icoFrameCount}`);
 
   const tauriConf = JSON.parse(fs.readFileSync('src-tauri/tauri.conf.json', 'utf8'));
-  assert.equal(tauriConf.version, '0.80.0');
+  assert.equal(tauriConf.version, '0.81.0');
   assert.equal(tauriConf.build.frontendDist, '../dist');
   assert.ok(fs.readFileSync('src-tauri/src/lib.rs', 'utf8').includes('mobile_entry_point'));
   assert.ok(fs.readFileSync('src-tauri/src/tile_store.rs', 'utf8').includes('sanitize_segment'));
@@ -1918,29 +1919,29 @@ test('desktop/APK migration: sparse 100K tile engine with LRU swap, off-thread f
 });
 
 test('in-app update checker compares versions accurately and parses GitHub Releases or custom JSON', () => {
-  assert.equal(APP_VERSION, '0.80');
-  assert.equal(normalizeVersionTag('v0.81'), '0.81');
-  assert.equal(compareVersions('0.81', '0.80'), 1);
-  assert.equal(compareVersions('0.80', '0.80'), 0);
-  assert.equal(compareVersions('0.79', '0.80'), -1);
+  assert.equal(APP_VERSION, '0.81');
+  assert.equal(normalizeVersionTag('v0.82'), '0.82');
+  assert.equal(compareVersions('0.82', '0.81'), 1);
+  assert.equal(compareVersions('0.81', '0.81'), 0);
+  assert.equal(compareVersions('0.80', '0.81'), -1);
   assert.equal(compareVersions('1.0.0', '0.99'), 1);
 
   const ghNew = parseUpdateCheckResponse(
     {
-      tag_name: 'v0.81',
-      html_url: 'https://github.com/oscarin14m-sys/PixelAnim-v2/releases/tag/v0.81',
+      tag_name: 'v0.82',
+      html_url: 'https://github.com/oscarin14m-sys/PixelAnim-v2/releases/tag/v0.82',
       body: 'Nuevos pinceles y mejoras 3D\nMás detalles',
     },
-    '0.80'
+    '0.81'
   );
   assert.ok(ghNew);
-  assert.equal(ghNew.version, '0.81');
+  assert.equal(ghNew.version, '0.82');
   assert.equal(ghNew.notes, 'Nuevos pinceles y mejoras 3D');
 
   // Equal, older, or empty array releases return null
-  assert.equal(parseUpdateCheckResponse([], '0.80'), null);
-  assert.equal(parseUpdateCheckResponse({ tag_name: 'v0.80' }, '0.80'), null);
-  assert.equal(parseUpdateCheckResponse({ tag_name: 'v0.79' }, '0.80'), null);
+  assert.equal(parseUpdateCheckResponse([], '0.81'), null);
+  assert.equal(parseUpdateCheckResponse({ tag_name: 'v0.81' }, '0.81'), null);
+  assert.equal(parseUpdateCheckResponse({ tag_name: 'v0.80' }, '0.81'), null);
 
   // Filters out drafts and prereleases and picks the highest published version
   const ghArr = parseUpdateCheckResponse(
@@ -1950,14 +1951,14 @@ test('in-app update checker compares versions accurately and parses GitHub Relea
       { tag_name: 'v0.82', html_url: 'https://github.com/oscarin14m-sys/PixelAnim-v2/releases/tag/v0.82' },
       { tag_name: 'v0.85', html_url: 'https://github.com/oscarin14m-sys/PixelAnim-v2/releases/tag/v0.85' },
     ],
-    '0.80'
+    '0.81'
   );
   assert.ok(ghArr && ghArr.version === '0.85');
 
   // Custom itch.io / JSON payload works too
   const custom = parseUpdateCheckResponse(
-    { version: '0.81', downloadUrl: 'https://example.itch.io/pixelanim', notes: 'Correcciones' },
-    '0.80'
+    { version: '0.82', downloadUrl: 'https://example.itch.io/pixelanim', notes: 'Correcciones' },
+    '0.81'
   );
   assert.ok(custom);
   assert.equal(custom.downloadUrl, 'https://example.itch.io/pixelanim');
@@ -1965,7 +1966,7 @@ test('in-app update checker compares versions accurately and parses GitHub Relea
   // Unsafe URLs fall back safely to GitHub Releases page
   const unsafe = parseUpdateCheckResponse(
     { version: '0.90', downloadUrl: 'javascript:alert(1)' },
-    '0.80'
+    '0.81'
   );
   assert.ok(unsafe && unsafe.downloadUrl.startsWith('https://github.com/'));
 
@@ -2047,3 +2048,43 @@ test('lossless undoHistory compacts dirty rects dramatically and enforces RAM by
   assert.equal(undo.length, 1);
   assert.equal(undo[0].label, 'u3');
 });
+
+test('v0.81 provides 6 authentic paper sheet styles (incl. Libreta with wrinkles) and hardened Android APK CI', async () => {
+  const { PAPER_SHEET_STYLES, clearPaperSheetCache, getPaperSheetMeta } = await import('./paperStyles');
+  const { bgDisplayName } = await import('./storage');
+
+  assert.equal(PAPER_SHEET_STYLES.length, 6);
+  const ids = PAPER_SHEET_STYLES.map((p) => p.id);
+  assert.deepEqual(ids, [
+    'notebook',
+    'notebook_grid',
+    'notebook_dotted',
+    'watercolor_paper',
+    'parchment',
+    'crumpled_paper',
+  ]);
+  const nb = getPaperSheetMeta('notebook');
+  assert.equal(nb.label, 'Libreta');
+  assert.equal(nb.supportsBinding, true);
+  assert.ok(nb.defaultWrinkles > 0);
+  assert.equal(
+    bgDisplayName({
+      type: 'paper',
+      color: nb.defaultColor,
+      color2: nb.defaultColor,
+      angle: 135,
+      presetId: 'paper_notebook',
+      paperStyle: 'notebook',
+    }),
+    'Libreta'
+  );
+  assert.doesNotThrow(() => clearPaperSheetCache());
+
+  const androidWf = fs.readFileSync('.github/workflows/build-android.yml', 'utf8');
+  assert.ok(androidWf.includes('platforms;android-36'));
+  assert.ok(androidWf.includes('local.properties'));
+  assert.ok(androidWf.includes('android.permission.INTERNET'));
+  assert.ok(androidWf.includes('--target aarch64 --target armv7'));
+  assert.ok(androidWf.includes('npx --yes @tauri-apps/cli@2'));
+});
+

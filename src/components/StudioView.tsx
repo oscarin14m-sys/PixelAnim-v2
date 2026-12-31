@@ -231,6 +231,7 @@ import {
   renderCompositeProjectFrame,
   renderLayerWithFX,
 } from '../utils/layerRenderer';
+import { getPaperSheetMeta } from '../utils/paperStyles';
 import {
   bufferToLogicalCoord,
   computeSafeWorkingDimensions,
@@ -5755,7 +5756,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                 }`}
               >
                 {formatDimensionsPair(project.origW, project.origH)}
-                {!isMobileUI && <span className="hidden sm:inline"> · v0.80</span>}
+                {!isMobileUI && <span className="hidden sm:inline"> · v0.81</span>}
               </div>
             </button>
           )}
@@ -6122,7 +6123,12 @@ export const StudioView: React.FC<StudioViewProps> = ({
                     ? {
                         background: `linear-gradient(${project.background.angle}deg, ${project.background.color}, ${project.background.color2})`,
                       }
-                    : undefined
+                    : project.background.type === 'paper'
+                      ? {
+                          background: getPaperSheetMeta(project.background.paperStyle).previewBg,
+                          backgroundColor: project.background.color,
+                        }
+                      : undefined
               }
             />
             {!isMobileUI && (
@@ -8511,7 +8517,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                       className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-card-bg)] px-3 py-2 text-xs font-semibold text-[var(--studio-accent)]"
                     >
                       <HelpCircle className="h-4 w-4" />
-                      Ver gestos táctiles y atajos (v0.80)
+                      Ver gestos táctiles y atajos (v0.81)
                     </button>
                   </div>
                 )}

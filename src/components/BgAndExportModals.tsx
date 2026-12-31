@@ -15,6 +15,7 @@ import { BackgroundConfig, BgOptions, Project, ThemeConfig } from '../types/stud
 import { clampCanvasDim, formatDimCompact, formatDimensionsPair } from '../utils/canvasScale';
 import { useI18n } from '../utils/i18n';
 import { bgDisplayName } from '../utils/storage';
+import { PAPER_SHEET_STYLES, getPaperSheetMeta } from '../utils/paperStyles';
 
 interface BackgroundModalProps {
   open: boolean;
@@ -105,6 +106,121 @@ export const BackgroundModal: React.FC<BackgroundModalProps> = ({
               {p.label}
             </button>
           ))}
+        </div>
+
+        {/* Estilo de la hoja (Libreta, Cuadrícula, Puntos, Papel Acuarela, Pergamino, Hoja Arrugada) */}
+        <div className="flex flex-col gap-2.5 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-card-bg)] p-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-gray-200">Estilo de la hoja</span>
+            {bg.type === 'paper' && (
+              <span className="text-[10px] font-semibold text-[var(--studio-accent)]">
+                {getPaperSheetMeta(bg.paperStyle).label}
+              </span>
+            )}
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {PAPER_SHEET_STYLES.map((sheet) => {
+              const active = bg.type === 'paper' && (bg.paperStyle || 'notebook') === sheet.id;
+              return (
+                <button
+                  key={sheet.id}
+                  type="button"
+                  data-testid={`btn-paper-${sheet.id}`}
+                  title={sheet.description}
+                  onClick={() =>
+                    onChangeBg({
+                      type: 'paper',
+                      color: sheet.defaultColor,
+                      color2: sheet.defaultColor,
+                      angle: 135,
+                      presetId: `paper_${sheet.id}`,
+                      paperStyle: sheet.id,
+                      paperWrinkles: sheet.defaultWrinkles,
+                      paperBinding: sheet.supportsBinding,
+                    })
+                  }
+                  className={`flex flex-col items-center gap-1 rounded-lg border p-1.5 text-[10px] font-semibold transition ${
+                    active
+                      ? 'border-[var(--studio-accent)] bg-[var(--studio-surface)] text-white'
+                      : 'border-[var(--studio-border)] bg-[var(--studio-bg)]/50 text-[var(--studio-muted)] hover:text-gray-200'
+                  }`}
+                >
+                  <span
+                    className="h-8 w-full rounded border border-black/25 shadow-inner"
+                    style={{
+                      background: sheet.previewBg,
+                      backgroundSize:
+                        sheet.id === 'notebook_grid'
+                          ? '8px 8px, 8px 8px, auto'
+                          : sheet.id === 'notebook_dotted'
+                            ? '7px 7px, auto'
+                            : 'auto',
+                    }}
+                  />
+                  <span className="truncate w-full text-center">{sheet.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          {bg.type === 'paper' && (
+            <div className="flex flex-col gap-2 border-t border-[var(--studio-border)] pt-2 text-[11px]">
+              <label className="flex items-center justify-between gap-2 text-gray-200">
+                <span>Arrugas y dobleces</span>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={bg.paperWrinkles ?? getPaperSheetMeta(bg.paperStyle).defaultWrinkles}
+                    aria-label="Intensidad de arrugas de la hoja"
+                    onChange={(e) =>
+                      onChangeBg({
+                        ...bg,
+                        paperWrinkles: parseInt(e.target.value, 10),
+                      })
+                    }
+                    className="w-28"
+                  />
+                  <span className="w-8 text-right font-mono text-[10px] text-[var(--studio-accent)] tabular-nums">
+                    {bg.paperWrinkles ?? getPaperSheetMeta(bg.paperStyle).defaultWrinkles}%
+                  </span>
+                </div>
+              </label>
+              <div className="flex items-center justify-between gap-3">
+                <label className="flex items-center gap-2 text-gray-200">
+                  <span>Tono del papel</span>
+                  <input
+                    type="color"
+                    value={bg.color || getPaperSheetMeta(bg.paperStyle).defaultColor}
+                    aria-label="Color base del papel"
+                    onChange={(e) =>
+                      onChangeBg({
+                        ...bg,
+                        color: e.target.value,
+                        color2: e.target.value,
+                      })
+                    }
+                    className="h-6 w-6 rounded bg-transparent"
+                  />
+                </label>
+                {getPaperSheetMeta(bg.paperStyle).supportsBinding && (
+                  <label className="flex cursor-pointer items-center gap-1.5 text-gray-200">
+                    <input
+                      type="checkbox"
+                      checked={bg.paperBinding ?? true}
+                      onChange={(e) =>
+                        onChangeBg({
+                          ...bg,
+                          paperBinding: e.target.checked,
+                        })
+                      }
+                    />
+                    <span>Espiral y hoyos</span>
+                  </label>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -842,7 +958,7 @@ export const ShortcutsModal: React.FC<{ open: boolean; onClose: () => void }> = 
         <div className="flex items-center justify-between border-b border-[var(--studio-border)] pb-3">
           <h2 className="flex items-center gap-2 text-sm font-bold text-white">
             <Keyboard className="h-4 w-4 text-[var(--studio-accent)]" />
-            Controles y Atajos · v0.80
+            Controles y Atajos · v0.81
           </h2>
           <button
             type="button"

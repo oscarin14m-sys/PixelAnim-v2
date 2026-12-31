@@ -29,6 +29,7 @@ import { InterfaceModeButton } from './InterfaceModeButton';
 import { PWAInstallMenuItem } from './PWAInstallControls';
 import { CheckUpdateMenuItem } from './UpdateNotice';
 import { AvailableUpdateInfo, UpdateCheckResult } from '../utils/appVersion';
+import { getPaperSheetMeta } from '../utils/paperStyles';
 
 export type NewProjectSection = 'pixel' | 'hd' | 'keyframe' | 'model3d';
 
@@ -338,7 +339,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
               )}
             </span>
             <span className="font-mono text-[11px] font-medium text-[var(--studio-muted)] tabular-nums">
-              v0.80
+              v0.81
             </span>
           </div>
         </div>
@@ -693,7 +694,12 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
                       ? {
                           background: `linear-gradient(${p.background.angle || 135}deg, ${p.background.color}, ${p.background.color2})`,
                         }
-                      : { backgroundColor: p.background.color };
+                      : p.background.type === 'paper'
+                        ? {
+                            background: getPaperSheetMeta(p.background.paperStyle).previewBg,
+                            backgroundColor: p.background.color,
+                          }
+                        : { backgroundColor: p.background.color };
 
                 return (
                   <article

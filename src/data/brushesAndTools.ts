@@ -67,6 +67,12 @@ export const BRUSHES: BrushDef[] = [
   { id: 'paletteblade', name: 'Espátula Lienzo', cat: 'Pintura', soft: false, description: 'Corte plano de espátula con relieve luminoso que salta el grano del lienzo', isNew: true },
   { id: 'knifeimpasto', name: 'Espátula Doble', cat: 'Pintura', soft: false, description: 'Carga gruesa de óleo con doble cresta luminosa sobre tela', isNew: true },
   { id: 'velvetwash', name: 'Aguada Seda', cat: 'Pintura', soft: false, description: 'Veladura translúcida sedosa ideal para piel, cielos y luces', isNew: true },
+  { id: 'wcwash', name: 'Aguada Húmeda', cat: 'Pintura', soft: false, description: 'Lavado translúcido de acuarela sobre papel prensado con borde húmedo sutil', isNew: true },
+  { id: 'wcwetedge', name: 'Borde Húmedo', cat: 'Pintura', soft: false, description: 'Pigmento que se acumula en el contorno dejando el centro más claro', isNew: true },
+  { id: 'wcbloom', name: 'Mancha Acuarela', cat: 'Pintura', soft: false, description: 'Flor orgánica multicolor de varios lóbulos con anillo capilar de secado', isNew: true },
+  { id: 'wcbleed', name: 'Acuarela Sangrante', cat: 'Pintura', soft: false, description: 'Pigmento húmedo sobre húmedo que se filtra por las fibras del papel', isNew: true },
+  { id: 'wcflat', name: 'Brocha Acuarela', cat: 'Pintura', soft: false, description: 'Brocha plana de pelo suave con bandas translúcidas y costuras oscuras', isNew: true },
+  { id: 'wcdry', name: 'Acuarela Seca', cat: 'Pintura', soft: false, description: 'Poca agua arrastrando pigmento solo por las crestas del papel algodón', isNew: true },
 
   // Texturas
   { id: 'cloud', name: 'Nube / Neblina', cat: 'Texturas', soft: true, description: 'Volumen atmosférico con múltiples motas suaves' },
@@ -98,6 +104,8 @@ export const BRUSHES: BrushDef[] = [
   { id: 'granulation', name: 'Granulado Acuarela', cat: 'Texturas', soft: false, description: 'Pigmento mineral que decanta en los valles del papel y lienzo', isNew: true },
   { id: 'woodgrain', name: 'Veta Madera', cat: 'Texturas', soft: false, description: 'Líneas y vetas orgánicas paralelas para tablas y cortezas', isNew: true },
   { id: 'bokehsoft', name: 'Bokeh Luz', cat: 'Texturas', soft: false, description: 'Discos luminosos desenfocados estilo lente fotográfica', isNew: true },
+  { id: 'wcsplatter', name: 'Salpicado Agua', cat: 'Texturas', soft: false, description: 'Gotas de acuarela salpicadas con aro oscuro de secado', isNew: true },
+  { id: 'wcsalt', name: 'Efecto Sal Acuarela', cat: 'Texturas', soft: false, description: 'Estrellas cristalinas de sal que desplazan pigmento húmedo', isNew: true },
 
   // Pixel Art
   { id: 'pixel', name: 'Pixel 1:1', cat: 'Pixel Art', soft: false, description: 'Píxel exacto sin antialiasing' },

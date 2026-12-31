@@ -1,4 +1,5 @@
 import { getThemePresetById, themePresetToConfig } from '../data/themes';
+import { getPaperSheetMeta } from './paperStyles';
 import {
   createDefaultScene3DConfig,
   createParallaxDemoScene3DConfig,
@@ -664,6 +665,7 @@ export function saveTheme(theme: ThemeConfig): void {
 export function bgDisplayName(bg?: BackgroundConfig): string {
   if (!bg || bg.type === 'transparent') return 'Transparente';
   if (bg.type === 'gradient') return 'Gradiente';
+  if (bg.type === 'paper') return getPaperSheetMeta(bg.paperStyle).label;
   const c = (bg.color || '#ffffff').toUpperCase();
   const map: Record<string, string> = {
     '#FFFFFF': 'Blanco',
