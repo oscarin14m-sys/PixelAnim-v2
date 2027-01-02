@@ -393,54 +393,67 @@ export function stampBrushPoint(
         ctx.fill();
         break;
       case 'gouache': {
-        // Creamy dense opaque chisel oval aligned with stroke direction
-        const ang = (opts.strokeAngle ?? -0.35) + 0.25;
-        const r = Math.max(1.2, bs * 0.58);
+        // Creamy velvety matte gouache oval with soft feathered edge and subtle brush-hair sheen
+        const ang = (opts.strokeAngle ?? -0.35) + 0.22;
+        const r = Math.max(1.4, bs * 0.62);
         ctx.translate(x, y);
         ctx.rotate(ang);
+        ctx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${Math.min(1, opts.opacity * 0.92).toFixed(3)})`;
         ctx.beginPath();
-        ctx.ellipse(0, 0, r * 1.18, r * 0.62, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, r * 1.24, r * 0.68, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.globalAlpha = opts.opacity * 0.34;
-        ctx.fillStyle = `rgb(${Math.min(255, rgb.r + 30)},${Math.min(255, rgb.g + 30)},${Math.min(255, rgb.b + 30)})`;
-        ctx.beginPath();
-        ctx.ellipse(-r * 0.14, -r * 0.16, r * 0.72, r * 0.22, 0, 0, Math.PI * 2);
-        ctx.fill();
+        // Faint matte cream ridge streaks
+        for (let k = -1; k <= 1; k++) {
+          ctx.fillStyle = k < 0
+            ? `rgba(${Math.min(255, rgb.r + 36)},${Math.min(255, rgb.g + 34)},${Math.min(255, rgb.b + 30)},${(opts.opacity * 0.28).toFixed(3)})`
+            : `rgba(${Math.max(0, rgb.r - 22)},${Math.max(0, rgb.g - 22)},${Math.max(0, rgb.b - 20)},${(opts.opacity * 0.14).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.ellipse(0, k * r * 0.22, r * 0.92, Math.max(0.8, r * 0.13), 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
         break;
       }
       case 'impasto': {
-        // Palette knife sharp bevel stroke following stroke tangent
-        const ang = (opts.strokeAngle ?? -0.48) + Math.PI / 2 + (Math.random() - 0.5) * 0.1;
+        // Thick buttery palette-knife stroke with bevel highlight, shadow lip, and organic paint edge
+        const ang = (opts.strokeAngle ?? -0.48) + Math.PI / 2 + (Math.random() - 0.5) * 0.08;
         ctx.translate(x, y);
         ctx.rotate(ang);
-        const w = Math.max(3, bs * 1.48);
-        const h = Math.max(1.5, bs * 0.34);
+        const w = Math.max(3.5, bs * 1.56);
+        const h = Math.max(1.8, bs * 0.38);
+        // Subtle shadow drop beneath thick paint slab
+        ctx.fillStyle = `rgba(18,14,10,${(opts.opacity * 0.2).toFixed(3)})`;
+        ctx.fillRect(-w / 2 + 0.6, -h / 2 + 0.9, w, h);
+        // Base pigment body
+        ctx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${opts.opacity.toFixed(3)})`;
         ctx.fillRect(-w / 2, -h / 2, w, h);
-        ctx.globalAlpha = opts.opacity * 0.48;
-        ctx.fillStyle = `rgb(${Math.min(255, rgb.r + 52)},${Math.min(255, rgb.g + 52)},${Math.min(255, rgb.b + 52)})`;
+        // Glossy top-left impasto rim highlight
+        ctx.fillStyle = `rgba(${Math.min(255, rgb.r + 68)},${Math.min(255, rgb.g + 66)},${Math.min(255, rgb.b + 60)},${(opts.opacity * 0.58).toFixed(3)})`;
         ctx.fillRect(-w / 2, -h / 2, w, Math.max(1, h * 0.28));
-        ctx.fillStyle = `rgb(${Math.max(0, rgb.r - 40)},${Math.max(0, rgb.g - 40)},${Math.max(0, rgb.b - 40)})`;
+        // Deepened bottom trough
+        ctx.fillStyle = `rgba(${Math.max(0, rgb.r - 48)},${Math.max(0, rgb.g - 48)},${Math.max(0, rgb.b - 44)},${(opts.opacity * 0.44).toFixed(3)})`;
         ctx.fillRect(-w / 2, h / 2 - Math.max(1, h * 0.26), w, Math.max(1, h * 0.26));
         break;
       }
       case 'fur': {
-        // Dynamic tapered hair/fur tuft strands flowing along stroke
+        // Soft natural tapered fur tufts with subtle tonal light/shadow variation across strands
         const baseAng = opts.strokeAngle ?? -Math.PI / 6;
-        const strands = Math.max(4, Math.min(10, Math.round(bs * 0.55)));
-        ctx.strokeStyle = activeColor;
+        const strands = Math.max(5, Math.min(12, Math.round(bs * 0.6)));
         ctx.lineCap = 'round';
         for (let i = 0; i < strands; i++) {
-          const off = (i / (strands - 1 || 1) - 0.5) * bs * 0.92;
+          const frac = i / Math.max(1, strands - 1);
+          const off = (frac - 0.5) * bs * 0.96;
           const perp = baseAng + Math.PI / 2;
           const ox = Math.cos(perp) * off;
           const oy = Math.sin(perp) * off;
-          const len = bs * (0.75 + Math.random() * 0.75);
-          const ang = baseAng + (Math.random() - 0.5) * 0.28;
-          ctx.lineWidth = Math.max(0.55, bs * 0.08);
-          ctx.globalAlpha = opts.opacity * (0.42 + Math.random() * 0.5);
+          const len = bs * (0.78 + Math.random() * 0.78);
+          const ang = baseAng + (Math.random() - 0.5) * 0.26;
+          const shift = Math.round((Math.random() - 0.46) * 34);
+          ctx.strokeStyle = `rgb(${Math.max(0, Math.min(255, rgb.r + shift))},${Math.max(0, Math.min(255, rgb.g + shift))},${Math.max(0, Math.min(255, rgb.b + shift))})`;
+          ctx.lineWidth = Math.max(0.6, bs * (0.065 + Math.random() * 0.04));
+          ctx.globalAlpha = opts.opacity * (0.45 + Math.random() * 0.48);
           ctx.beginPath();
           ctx.moveTo(x + ox - Math.cos(ang) * len * 0.35, y + oy - Math.sin(ang) * len * 0.35);
-          ctx.lineTo(x + ox + Math.cos(ang) * len * 0.75, y + oy + Math.sin(ang) * len * 0.75);
+          ctx.lineTo(x + ox + Math.cos(ang) * len * 0.78, y + oy + Math.sin(ang) * len * 0.78);
           ctx.stroke();
         }
         break;
@@ -490,20 +503,21 @@ export function stampBrushPoint(
       }
       case 'oilimpasto': {
         // Rich bristled oil brush aligned along stroke tangent with specular ridge highlight & shadow groove
-        const br = Math.max(6, Math.min(18, Math.floor(bs * 0.95)));
+        const br = Math.max(8, Math.min(22, Math.floor(bs * 1.05)));
         ctx.translate(x, y);
         ctx.rotate(opts.strokeAngle ?? -0.22);
         for (let i = 0; i < br; i++) {
           const frac = i / (br - 1 || 1);
-          const off = (frac - 0.5) * bs * 1.18;
-          const wave = Math.sin(frac * Math.PI * 5 + (x + y) * 0.08);
-          const toneShift = Math.round(wave * 34);
+          const off = (frac - 0.5) * bs * 1.24;
+          const wave = Math.sin(frac * Math.PI * 6 + (x + y) * 0.08);
+          const toneShift = Math.round(wave * 40);
           ctx.fillStyle = `rgb(${Math.max(0, Math.min(255, rgb.r + toneShift))},${Math.max(0, Math.min(255, rgb.g + toneShift))},${Math.max(0, Math.min(255, rgb.b + toneShift))})`;
-          ctx.globalAlpha = opts.opacity * (0.58 + (i % 3) * 0.14);
-          ctx.fillRect(-bs * 0.52 + (i % 2) * 1.2, off - 0.9, bs * 1.04, Math.max(1.2, bs * 0.12));
-          if (wave > 0.65) {
-            ctx.fillStyle = 'rgba(255,255,255,0.28)';
-            ctx.fillRect(-bs * 0.38, off - 0.9, bs * 0.72, 0.75);
+          ctx.globalAlpha = opts.opacity * (0.62 + (i % 3) * 0.13);
+          const len = bs * (0.96 + hashNoise(i, Math.round(x), 71) * 0.26);
+          ctx.fillRect(-len * 0.5 + (i % 2) * 0.8, off - 0.9, len, Math.max(1.2, bs * 0.11));
+          if (wave > 0.58) {
+            ctx.fillStyle = 'rgba(255,254,248,0.34)';
+            ctx.fillRect(-len * 0.36, off - 0.9, len * 0.72, Math.max(0.75, bs * 0.03));
           }
         }
         break;

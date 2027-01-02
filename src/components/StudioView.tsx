@@ -81,6 +81,7 @@ import {
   SmudgeMode,
   StrokeDistanceCarry,
   clampBrushSpacing,
+  computeVelocityWidthScale,
   drawBrushLine,
   drawQuadraticSmooth,
   isEraserBrush,
@@ -3185,16 +3186,30 @@ export const StudioView: React.FC<StudioViewProps> = ({
       };
       const mid = { x: (prevRaw.x + sp.x) / 2, y: (prevRaw.y + sp.y) / 2 };
 
-      if (effectiveBrush === 'brushpen') {
+      const EXPRESSIVE_TAPER_BRUSHES = new Set([
+        'brushpen',
+        'gpen',
+        'mangaink',
+        'nibquill',
+        'sumitip',
+        'silkink',
+        'finebrush',
+        'reedpen',
+        'brushstroke',
+        'splitpen',
+        'inkbrush',
+      ]);
+      if (EXPRESSIVE_TAPER_BRUSHES.has(effectiveBrush)) {
         let tgt = 1;
-        if (e.pressure && e.pressure > 0) tgt = 0.35 + e.pressure * 1.15;
-        else {
-          const spd =
-            Math.hypot(localPt.x - prevRaw.x, localPt.y - prevRaw.y) /
-            Math.max(1, now - lastMoveTsRef.current);
-          tgt = Math.max(0.28, Math.min(1.5, 1.35 - spd * 0.22));
+        if (e.pressure && e.pressure > 0 && e.pointerType !== 'mouse') {
+          tgt = 0.34 + e.pressure * 1.12;
+        } else {
+          const dtMs = Math.max(4, now - lastMoveTsRef.current);
+          const distPx = Math.hypot(localPt.x - prevRaw.x, localPt.y - prevRaw.y);
+          const speedPx = distPx / (dtMs / 16.67);
+          tgt = computeVelocityWidthScale(speedPx, effectiveBrush === 'brushpen' ? 0.36 : 0.48, 1.16);
         }
-        strokeWidthScaleRef.current += (tgt - strokeWidthScaleRef.current) * 0.35;
+        strokeWidthScaleRef.current += (tgt - strokeWidthScaleRef.current) * 0.38;
       } else {
         strokeWidthScaleRef.current = 1;
       }
@@ -5756,7 +5771,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                 }`}
               >
                 {formatDimensionsPair(project.origW, project.origH)}
-                {!isMobileUI && <span className="hidden sm:inline"> · v0.82</span>}
+                {!isMobileUI && <span className="hidden sm:inline"> · v0.83</span>}
               </div>
             </button>
           )}
@@ -8571,7 +8586,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                       className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-card-bg)] px-3 py-2 text-xs font-semibold text-[var(--studio-accent)]"
                     >
                       <HelpCircle className="h-4 w-4" />
-                      Ver gestos táctiles y atajos (v0.82)
+                      Ver gestos táctiles y atajos (v0.83)
                     </button>
                   </div>
                 )}

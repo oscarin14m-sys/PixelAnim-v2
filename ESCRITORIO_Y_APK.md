@@ -1,9 +1,9 @@
-# PixelAnim Studio v0.82 — Escritorio (Windows / macOS / Linux) y Android (.apk)
+# PixelAnim Studio v0.83 — Escritorio (Windows / macOS / Linux) y Android (.apk)
 
 Todo el código de la app (interfaz, Pixel Art, Normal HD, Keyframes y Estudio 3D) **se mantiene idéntico** y ahora está listo en tres formatos a la vez:
 
 1. **Web / App instalable (PWA)** — funciona aquí mismo y cualquier usuario puede instalarla desde Chrome, Edge o Safari (**Menú → Instalar app**).
-2. **Archivo único sin conexión** — `PixelAnim_0.82.html` (abre con doble clic sin servidor).
+2. **Archivo único sin conexión** — `PixelAnim_0.83.html` (abre con doble clic sin servidor).
 3. **App nativa con Tauri v2 + Rust** (`src-tauri/`) — genera instaladores `.exe`/`.msi`, `.dmg`, `.AppImage`/`.deb` y **`.apk` para Android**, con soporte nativo de caché de bloques (*tiles*) en disco SSD para lienzos gigantes.
 
 ## Cómo compilar los instaladores en tu PC
@@ -42,9 +42,9 @@ Desde la pestaña **Actions** podrás ejecutar cada plataforma por separado (o p
 
 La app ya revisa automáticamente si hay una versión nueva cuando el usuario tiene internet (y también permite comprobarlo en **Menú → Buscar actualizaciones**).
 
-Cuando lances una actualización (por ejemplo `v0.82`):
+Cuando lances una actualización (por ejemplo `v0.83`):
 1. En tu repositorio de GitHub ve a **Releases → Create a new release**.
-2. Crea el tag **`v0.82`** y escribe un resumen breve en la descripción (esa primera línea sale en el aviso dentro de la app).
+2. Crea el tag **`v0.83`** y escribe un resumen breve en la descripción (esa primera línea sale en el aviso dentro de la app).
 3. Adjunta tu enlace de **itch.io** o los archivos **`.exe` / `.apk`** y publica el release.
-4. Automáticamente, todos los usuarios con una versión anterior verán el aviso **"Actualización pendiente · v0.82"** con botón **Descargar**.
+4. Automáticamente, todos los usuarios con una versión anterior verán el aviso **"Actualización pendiente · v0.83"** con botón **Descargar**.
 

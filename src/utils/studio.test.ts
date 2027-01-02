@@ -1697,9 +1697,9 @@ test('ships 36 unique 3D brushes and 120 unique 2D brushes with valid Three.js m
     disposeObject3D(objDot);
   }
 
-  // Verify standalone build script targets v0.82
+  // Verify standalone build script targets v0.83
   const buildScript = fs.readFileSync('scripts/build-standalone.mjs', 'utf8');
-  assert.ok(buildScript.includes("PixelAnim_0.82.html"));
+  assert.ok(buildScript.includes("PixelAnim_0.83.html"));
 });
 
 import {
@@ -1905,7 +1905,7 @@ test('desktop/APK migration: sparse 100K tile engine with LRU swap, off-thread f
   assert.ok(icoFrameCount >= 7, `Expected >= 7 ICO frames for crisp Windows icons, got ${icoFrameCount}`);
 
   const tauriConf = JSON.parse(fs.readFileSync('src-tauri/tauri.conf.json', 'utf8'));
-  assert.equal(tauriConf.version, '0.82.0');
+  assert.equal(tauriConf.version, '0.83.0');
   assert.equal(tauriConf.build.frontendDist, '../dist');
   assert.ok(fs.readFileSync('src-tauri/src/lib.rs', 'utf8').includes('mobile_entry_point'));
   assert.ok(fs.readFileSync('src-tauri/src/tile_store.rs', 'utf8').includes('sanitize_segment'));
@@ -1921,46 +1921,46 @@ test('desktop/APK migration: sparse 100K tile engine with LRU swap, off-thread f
 });
 
 test('in-app update checker compares versions accurately and parses GitHub Releases or custom JSON', () => {
-  assert.equal(APP_VERSION, '0.82');
-  assert.equal(normalizeVersionTag('v0.83'), '0.83');
-  assert.equal(compareVersions('0.83', '0.82'), 1);
-  assert.equal(compareVersions('0.82', '0.82'), 0);
-  assert.equal(compareVersions('0.81', '0.82'), -1);
+  assert.equal(APP_VERSION, '0.83');
+  assert.equal(normalizeVersionTag('v0.84'), '0.84');
+  assert.equal(compareVersions('0.84', '0.83'), 1);
+  assert.equal(compareVersions('0.83', '0.83'), 0);
+  assert.equal(compareVersions('0.82', '0.83'), -1);
   assert.equal(compareVersions('1.0.0', '0.99'), 1);
 
   const ghNew = parseUpdateCheckResponse(
     {
-      tag_name: 'v0.83',
-      html_url: 'https://github.com/oscarin14m-sys/PixelAnim-v2/releases/tag/v0.83',
+      tag_name: 'v0.84',
+      html_url: 'https://github.com/oscarin14m-sys/PixelAnim-v2/releases/tag/v0.84',
       body: 'Nuevos pinceles y mejoras 3D\nMás detalles',
     },
-    '0.82'
+    '0.83'
   );
   assert.ok(ghNew);
-  assert.equal(ghNew.version, '0.83');
+  assert.equal(ghNew.version, '0.84');
   assert.equal(ghNew.notes, 'Nuevos pinceles y mejoras 3D');
 
   // Equal, older, or empty array releases return null
-  assert.equal(parseUpdateCheckResponse([], '0.82'), null);
-  assert.equal(parseUpdateCheckResponse({ tag_name: 'v0.82' }, '0.82'), null);
-  assert.equal(parseUpdateCheckResponse({ tag_name: 'v0.81' }, '0.82'), null);
+  assert.equal(parseUpdateCheckResponse([], '0.83'), null);
+  assert.equal(parseUpdateCheckResponse({ tag_name: 'v0.83' }, '0.83'), null);
+  assert.equal(parseUpdateCheckResponse({ tag_name: 'v0.82' }, '0.83'), null);
 
   // Filters out drafts and prereleases and picks the highest published version
   const ghArr = parseUpdateCheckResponse(
     [
       { tag_name: 'v0.99', draft: true, html_url: 'https://github.com/oscarin14m-sys/PixelAnim-v2/releases/tag/v0.99' },
       { tag_name: 'v0.95-beta', prerelease: true, html_url: 'https://github.com/oscarin14m-sys/PixelAnim-v2/releases/tag/v0.95-beta' },
-      { tag_name: 'v0.83', html_url: 'https://github.com/oscarin14m-sys/PixelAnim-v2/releases/tag/v0.83' },
+      { tag_name: 'v0.84', html_url: 'https://github.com/oscarin14m-sys/PixelAnim-v2/releases/tag/v0.84' },
       { tag_name: 'v0.85', html_url: 'https://github.com/oscarin14m-sys/PixelAnim-v2/releases/tag/v0.85' },
     ],
-    '0.82'
+    '0.83'
   );
   assert.ok(ghArr && ghArr.version === '0.85');
 
   // Custom itch.io / JSON payload works too
   const custom = parseUpdateCheckResponse(
-    { version: '0.83', downloadUrl: 'https://example.itch.io/pixelanim', notes: 'Correcciones' },
-    '0.82'
+    { version: '0.84', downloadUrl: 'https://example.itch.io/pixelanim', notes: 'Correcciones' },
+    '0.83'
   );
   assert.ok(custom);
   assert.equal(custom.downloadUrl, 'https://example.itch.io/pixelanim');
@@ -1968,7 +1968,7 @@ test('in-app update checker compares versions accurately and parses GitHub Relea
   // Unsafe URLs fall back safely to GitHub Releases page
   const unsafe = parseUpdateCheckResponse(
     { version: '0.90', downloadUrl: 'javascript:alert(1)' },
-    '0.82'
+    '0.83'
   );
   assert.ok(unsafe && unsafe.downloadUrl.startsWith('https://github.com/'));
 
@@ -2083,13 +2083,16 @@ test('v0.81 provides 6 authentic paper sheet styles (incl. Libreta with wrinkles
   assert.doesNotThrow(() => clearPaperSheetCache());
 
   const androidWf = fs.readFileSync('.github/workflows/build-android.yml', 'utf8');
+  assert.ok(androidWf.includes("java-version: '21'"));
+  assert.ok(androidWf.includes('org.gradle.configuration-cache=false'));
+  assert.ok(androidWf.includes('CC_aarch64_linux_android='));
+  assert.ok(androidWf.includes('CC_armv7_linux_androideabi='));
   assert.ok(androidWf.includes('platforms;android-36'));
   assert.ok(androidWf.includes('local.properties'));
   assert.ok(androidWf.includes('android.permission.INTERNET'));
-  assert.ok(androidWf.includes('--target aarch64 --target armv7'));
+  assert.ok(androidWf.includes('--target aarch64 --target armv7 --verbose'));
   assert.ok(androidWf.includes('npx --yes @tauri-apps/cli@2'));
   assert.ok(androidWf.includes('useLegacyPackaging = true'));
-  assert.ok(androidWf.includes('android:extractNativeLibs'));
   assert.ok(androidWf.includes('android:hardwareAccelerated'));
   assert.ok(androidWf.includes('classes.*\\.dex'));
 });
@@ -2148,5 +2151,31 @@ test('in-app update downloader selects platform assets safely and Suite Pro is d
     assert.ok(studioView.includes(`setActiveToolSection('${section}')`), `Missing contextual launcher for ${section}`);
   }
 });
+
+test('v0.83 expands Liquid Glass themes (incl. transparent crystal glass) and upgrades lag-free ColorInspector', async () => {
+  const { STUDIO_THEMES, isGlassTheme } = await import('../data/themes');
+  const glassThemes = STUDIO_THEMES.filter((t) => t.category === 'glass');
+  assert.equal(glassThemes.length, 14, `Expected 14 Liquid Glass themes, got ${glassThemes.length}`);
+  assert.equal(STUDIO_THEMES.length, 26);
+  assert.equal(isGlassTheme('glassTransparent'), true);
+  assert.equal(isGlassTheme('glassTransparentLight'), true);
+  assert.equal(isGlassTheme('glassEmerald'), true);
+  assert.equal(isGlassTheme('glassAmethyst'), true);
+  assert.equal(isGlassTheme('glassSapphire'), true);
+  assert.equal(isGlassTheme('glassAurora'), true);
+  assert.equal(isGlassTheme('glassCoral'), true);
+  assert.equal(isGlassTheme('glassPearl'), true);
+
+  const css = fs.readFileSync('src/index.css', 'utf8');
+  assert.ok(css.includes('[data-theme="glassTransparent"]'));
+  assert.ok(css.includes('[data-theme="glassTransparentLight"]'));
+
+  const colorSrc = fs.readFileSync('src/components/ColorInspector.tsx', 'utf8');
+  assert.ok(colorSrc.includes('getCachedHueRingCanvas'), 'Color wheel must cache static hue ring');
+  assert.ok(colorSrc.includes('requestAnimationFrame'), 'Color picker must throttle live updates with rAF');
+  assert.ok(!colorSrc.includes('for (let a = 0; a < 360; a++)'), 'Must not redraw 360 arc wedges every frame');
+  assert.ok(colorSrc.includes("color-mode-${id}"));
+});
+
 
 

@@ -44,8 +44,10 @@ function getBrushPreviewDataUrl(brush: BrushDef): string {
   if (cached) return cached;
   if (typeof document === 'undefined') return '';
 
-  const w = 112;
-  const h = 34;
+  const isPixel = brush.cat === 'Pixel Art' && brush.id !== 'beadchain' && brush.id !== 'chain';
+  const w = isPixel ? 116 : 240;
+  const h = isPixel ? 38 : 72;
+  const scale = isPixel ? 1 : 2;
   const cv = document.createElement('canvas');
   cv.width = w;
   cv.height = h;
@@ -54,18 +56,18 @@ function getBrushPreviewDataUrl(brush: BrushDef): string {
 
   const eraser = isEraserBrush(brush.id);
   const color = eraser
-    ? '#f87171'
-    : brush.id === 'glow' || brush.id === 'watercolorbloom' || brush.id === 'bubbles'
+    ? '#fb7185'
+    : brush.id === 'glow' || brush.id === 'watercolorbloom' || brush.id === 'bubbles' || brush.id === 'wcbloom' || brush.id === 'wcwetedge'
       ? '#38bdf8'
       : brush.id === 'snowflakes'
         ? '#e0f2fe'
-        : brush.id === 'nebula' || brush.id === 'velvet'
+        : brush.id === 'nebula' || brush.id === 'velvet' || brush.id === 'velvetwash'
           ? '#c084fc'
           : brush.id === 'ribbon'
             ? '#f472b6'
-            : brush.id === 'sunbeam'
+            : brush.id === 'sunbeam' || brush.id === 'bokehsoft'
               ? '#fde047'
-              : brush.id === 'sparks'
+              : brush.id === 'sparks' || brush.id === 'pixelspark'
                 ? '#fb923c'
                 : brush.id === 'pixeliso'
                   ? '#34d399'
@@ -87,46 +89,59 @@ function getBrushPreviewDataUrl(brush: BrushDef): string {
                                   ? '#38bdf8'
                                   : brush.id === 'pixelglow'
                                     ? '#22d3ee'
-                                    : brush.id === 'speedline'
-                                      ? '#e2e8f0'
-                          : brush.id === 'silkink'
-                            ? '#f1f5f9'
-                            : brush.id === 'markerchisel'
-                              ? '#fb7185'
-                              : brush.id === 'pastelcrayon'
-                                ? '#fdba74'
-                                : brush.id === 'wetblender'
-                                  ? '#7dd3fc'
-                                  : brush.id === 'pixelbevel'
-                                    ? '#a3e635'
-                                    : '#e2e8f0';
+                                    : brush.id === 'markerchisel'
+                                      ? '#fb7185'
+                                      : brush.id === 'pastelcrayon'
+                                        ? '#fdba74'
+                                        : brush.id === 'wetblender'
+                                          ? '#7dd3fc'
+                                          : brush.id === 'pixelbevel'
+                                            ? '#a3e635'
+                                            : brush.id === 'wcwash' || brush.id === 'wcbleed' || brush.id === 'wcflat' || brush.id === 'wcdry'
+                                              ? '#60a5fa'
+                                              : brush.id === 'oilimpasto' || brush.id === 'canvasoil' || brush.id === 'knifeimpasto'
+                                                ? '#fbbf24'
+                                                : '#f1f5f9';
 
-  // For eraser brushes draw a faint slate strip first so erasing shows up visibly
+  // For eraser brushes draw a crisp diagonal hatch strip so the cut reads immediately
   if (eraser) {
-    ctx.fillStyle = 'rgba(148,163,184,0.35)';
-    ctx.fillRect(6, 7, w - 12, h - 14);
+    ctx.fillStyle = 'rgba(148,163,184,0.34)';
+    ctx.fillRect(6 * scale, 6 * scale, w - 12 * scale, h - 12 * scale);
+    ctx.strokeStyle = 'rgba(226,232,240,0.16)';
+    ctx.lineWidth = scale;
+    for (let x = 0; x < w + h; x += 7 * scale) {
+      ctx.beginPath();
+      ctx.moveTo(x, 6 * scale);
+      ctx.lineTo(x - h, h - 6 * scale);
+      ctx.stroke();
+    }
   }
 
   const baseSize =
     brush.cat === 'Pixel Art'
       ? brush.id === 'dither50' || brush.id.startsWith('bayer') || brush.id === 'halftone'
         ? 10
-        : brush.id === 'beadchain' || brush.id === 'chain' || brush.id === 'pixeliso' || brush.id === 'pixeltile' || brush.id === 'pixelglow'
+        : brush.id === 'beadchain' || brush.id === 'chain' || brush.id === 'pixeliso' || brush.id === 'pixeltile' || brush.id === 'pixelglow' || brush.id === 'pixelbevel'
           ? 7
           : 5
-      : brush.id === 'watercolor' || brush.id === 'wetwatercolor' || brush.id === 'watercolorbloom' || brush.id === 'cloud' || brush.id === 'airbrush' || brush.id === 'nebula' || brush.id === 'sunbeam' || brush.id === 'smokewisp' || brush.id === 'velvet' || brush.id === 'aurora'
-        ? 15
-        : brush.id === 'impasto' || brush.id === 'oilimpasto' || brush.id === 'gouache' || brush.id === 'fur' || brush.id === 'foliage' || brush.id === 'moss' || brush.id === 'rain' || brush.id === 'glitch' || brush.id === 'ribbon' || brush.id === 'sparks' || brush.id === 'prism' || brush.id === 'snowflakes' || brush.id === 'bubbles' || brush.id === 'goldleaf' || brush.id === 'lightning' || brush.id === 'speedline'
-          ? 12
-          : brush.id === 'gpen' || brush.id === 'mangaink' || brush.id === 'finebrush' || brush.id === 'nibquill' || brush.id === 'splitpen' || brush.id === 'brushstroke' || brush.id === 'silkink'
-            ? 7
-            : 8.5;
+      : brush.id === 'watercolor' || brush.id === 'wetwatercolor' || brush.id === 'watercolorbloom' || brush.id === 'wcwash' || brush.id === 'wcbloom' || brush.id === 'cloud' || brush.id === 'airbrush' || brush.id === 'nebula' || brush.id === 'sunbeam' || brush.id === 'smokewisp' || brush.id === 'velvet' || brush.id === 'velvetwash' || brush.id === 'aurora'
+        ? 16 * scale
+        : brush.id === 'impasto' || brush.id === 'oilimpasto' || brush.id === 'canvasoil' || brush.id === 'knifeimpasto' || brush.id === 'gouache' || brush.id === 'fur' || brush.id === 'foliage' || brush.id === 'moss' || brush.id === 'rain' || brush.id === 'glitch' || brush.id === 'ribbon' || brush.id === 'sparks' || brush.id === 'prism' || brush.id === 'snowflakes' || brush.id === 'bubbles' || brush.id === 'goldleaf' || brush.id === 'lightning' || brush.id === 'speedline' || brush.id === 'markerchisel' || brush.id === 'pastelcrayon'
+          ? 12.5 * scale
+          : brush.id === 'gpen' || brush.id === 'mangaink' || brush.id === 'finebrush' || brush.id === 'nibquill' || brush.id === 'splitpen' || brush.id === 'brushstroke' || brush.id === 'silkink' || brush.id === 'micronpen'
+            ? 8 * scale
+            : 9.5 * scale;
 
-  const opts = {
+  const baseOpts = {
     brushId: brush.id,
     size: baseSize,
     color,
-    opacity: brush.id === 'bayer2x2' || brush.id === 'bayer4x4' || brush.id === 'bayer8x8' ? 0.55 : brush.id === 'marker' ? 0.85 : 0.95,
+    opacity:
+      brush.id === 'bayer2x2' || brush.id === 'bayer4x4' || brush.id === 'bayer8x8'
+        ? 0.65
+        : brush.id === 'marker' || brush.id === 'markerchisel'
+          ? 0.88
+          : 0.96,
     alphaLock: false,
     symmetry: 'OFF' as const,
     canvasWidth: w,
@@ -134,26 +149,37 @@ function getBrushPreviewDataUrl(brush: BrushDef): string {
     hueShiftStep: 0,
   };
 
-  if (brush.cat === 'Pixel Art' && brush.id !== 'beadchain' && brush.id !== 'chain') {
+  if (isPixel) {
     ctx.imageSmoothingEnabled = false;
+  } else {
+    ctx.imageSmoothingEnabled = true;
   }
 
-  drawQuadraticSmooth(
-    ctx,
-    { x: 10, y: 24 },
-    { x: 34, y: 4 },
-    { x: 56, y: 18 },
-    opts,
-    0.2
-  );
-  drawQuadraticSmooth(
-    ctx,
-    { x: 56, y: 18 },
-    { x: 78, y: 31 },
-    { x: 102, y: 11 },
-    { ...opts, hueShiftStep: 90 },
-    0.2
-  );
+  // Expressive tapered S-curve stroke (8 sub-segments with smooth pressure bell curve)
+  const useTaper = brush.cat !== 'Pixel Art' && !eraser;
+  const pts: { x: number; y: number; ws: number }[] = [];
+  const segCount = 10;
+  for (let i = 0; i <= segCount; i++) {
+    const t = i / segCount;
+    const x = (10 + t * 96) * scale;
+    const y = (19 - Math.sin(t * Math.PI * 2) * 10.5) * scale;
+    // Graceful thin-thick-thin pressure envelope
+    const env = useTaper ? 0.36 + Math.sin(t * Math.PI) * 0.84 : 1;
+    pts.push({ x, y, ws: env });
+  }
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    const mid = { x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5 };
+    drawQuadraticSmooth(
+      ctx,
+      a,
+      { x: mid.x, y: a.y * 0.3 + b.y * 0.7 },
+      b,
+      { ...baseOpts, widthScale: (a.ws + b.ws) * 0.5, hueShiftStep: i * 18 },
+      isPixel ? 0.25 : 0.16
+    );
+  }
 
   const url = cv.toDataURL('image/png');
   brushPreviewCache.set(brush.id, url);
@@ -163,7 +189,7 @@ function getBrushPreviewDataUrl(brush: BrushDef): string {
 const BrushStrokePreview = React.memo(function BrushStrokePreview({ brush }: { brush: BrushDef }) {
   const src = useMemo(() => getBrushPreviewDataUrl(brush), [brush]);
   return (
-    <div className="flex h-[26px] w-[66px] shrink-0 items-center justify-center overflow-hidden rounded-md bg-black/40 border border-white/[0.08]">
+    <div className="flex h-[32px] w-[78px] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[radial-gradient(circle_at_30%_25%,rgba(30,41,59,0.72),rgba(2,6,23,0.88))] border border-white/[0.1] shadow-inner">
       {src ? (
         <img
           src={src}

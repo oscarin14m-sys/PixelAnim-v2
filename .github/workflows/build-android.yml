@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
       - name: Install Linux build utilities
         run: |
           sudo apt-get update
@@ -77,12 +77,42 @@ jobs:
             exit 1
           fi
           echo "Selected NDK: $NDK_DIR"
+          LLVM_BIN="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          if [ ! -d "$LLVM_BIN" ]; then
+            echo "NDK LLVM bin not found at $LLVM_BIN"
+            exit 1
+          fi
+          # Pick the exact clang API wrapper (prefer API 24, fallback to lowest available >= 21)
+          ARM64_CLANG="$(ls "$LLVM_BIN"/aarch64-linux-android24-clang 2>/dev/null || ls "$LLVM_BIN"/aarch64-linux-android[2-3][0-9]-clang 2>/dev/null | sort -V | head -n 1)"
+          ARM64_CLANGXX="${ARM64_CLANG}++"
+          ARMV7_CLANG="$(ls "$LLVM_BIN"/armv7a-linux-androideabi24-clang 2>/dev/null || ls "$LLVM_BIN"/armv7a-linux-androideabi[2-3][0-9]-clang 2>/dev/null | sort -V | head -n 1)"
+          ARMV7_CLANGXX="${ARMV7_CLANG}++"
+          if [ -z "$ARM64_CLANG" ] || [ -z "$ARMV7_CLANG" ]; then
+            echo "Could not locate Android NDK clang wrappers in $LLVM_BIN"
+            exit 1
+          fi
+          echo "ARM64 clang: $ARM64_CLANG"
+          echo "ARMV7 clang: $ARMV7_CLANG"
+
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
           echo "NDK_HOME=$NDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$NDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=$NDK_DIR" >> "$GITHUB_ENV"
           echo "SDKMANAGER_BIN=$SDKMANAGER" >> "$GITHUB_ENV"
+          # Explicit cross-compiler env vars so ring/ureq TLS C & asm files build cleanly on Android
+          echo "CC_aarch64_linux_android=$ARM64_CLANG" >> "$GITHUB_ENV"
+          echo "CXX_aarch64_linux_android=$ARM64_CLANGXX" >> "$GITHUB_ENV"
+          echo "AR_aarch64_linux_android=$LLVM_BIN/llvm-ar" >> "$GITHUB_ENV"
+          echo "RANLIB_aarch64_linux_android=$LLVM_BIN/llvm-ranlib" >> "$GITHUB_ENV"
+          echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$ARM64_CLANG" >> "$GITHUB_ENV"
+          echo "CC_armv7_linux_androideabi=$ARMV7_CLANG" >> "$GITHUB_ENV"
+          echo "CXX_armv7_linux_androideabi=$ARMV7_CLANGXX" >> "$GITHUB_ENV"
+          echo "AR_armv7_linux_androideabi=$LLVM_BIN/llvm-ar" >> "$GITHUB_ENV"
+          echo "RANLIB_armv7_linux_androideabi=$LLVM_BIN/llvm-ranlib" >> "$GITHUB_ENV"
+          echo "CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER=$ARMV7_CLANG" >> "$GITHUB_ENV"
+
+          echo "$LLVM_BIN" >> "$GITHUB_PATH"
           echo "$SDK_DIR/platform-tools" >> "$GITHUB_PATH"
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
       - uses: dtolnay/rust-toolchain@stable
@@ -101,6 +131,17 @@ jobs:
         run: |
           npx --yes @tauri-apps/cli@2 android init --ci
           echo "sdk.dir=$ANDROID_HOME" > src-tauri/gen/android/local.properties
+          GRADLE_PROPS="src-tauri/gen/android/gradle.properties"
+          touch "$GRADLE_PROPS"
+          # Disable Gradle 9 configuration cache (prevents Tauri rustBuild task failures on Gradle 9.x)
+          sed -i '/^org\.gradle\.configuration-cache=/d' "$GRADLE_PROPS"
+          echo "org.gradle.configuration-cache=false" >> "$GRADLE_PROPS"
+          if ! grep -q 'org.gradle.jvmargs' "$GRADLE_PROPS"; then
+            echo "org.gradle.jvmargs=-Xmx2560m -Dfile.encoding=UTF-8" >> "$GRADLE_PROPS"
+          fi
+          if ! grep -q 'android.useAndroidX' "$GRADLE_PROPS"; then
+            echo "android.useAndroidX=true" >> "$GRADLE_PROPS"
+          fi
           GRADLE_FILE="src-tauri/gen/android/app/build.gradle.kts"
           if [ -f "$GRADLE_FILE" ]; then
             REQ_SDK="$(grep -oE 'compileSdk\s*=\s*[0-9]+' "$GRADLE_FILE" | grep -oE '[0-9]+' | head -n 1 || true)"
@@ -109,9 +150,10 @@ jobs:
               yes | "$SDKMANAGER_BIN" --sdk_root="$ANDROID_HOME" "platforms;android-$REQ_SDK" || true
             fi
             if [ -n "$REQ_SDK" ]; then
-              echo "android.suppressUnsupportedCompileSdk=$REQ_SDK" >> src-tauri/gen/android/gradle.properties
+              sed -i '/^android\.suppressUnsupportedCompileSdk=/d' "$GRADLE_PROPS"
+              echo "android.suppressUnsupportedCompileSdk=$REQ_SDK" >> "$GRADLE_PROPS"
             fi
-            # Force legacy jniLibs packaging so native .so libs extract cleanly and avoid Android 14/15/16 16KB page-size load crashes
+            # Use legacy jniLibs packaging inside Gradle DSL (AGP 8/9 compatible) so native .so libs extract cleanly
             if ! grep -q 'useLegacyPackaging' "$GRADLE_FILE"; then
               python3 - "$GRADLE_FILE" <<'PY'
           import sys
@@ -127,13 +169,7 @@ jobs:
           PY
             fi
           fi
-          if ! grep -q 'org.gradle.jvmargs' src-tauri/gen/android/gradle.properties 2>/dev/null; then
-            echo "org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8" >> src-tauri/gen/android/gradle.properties
-          fi
-          if ! grep -q 'android.useAndroidX' src-tauri/gen/android/gradle.properties 2>/dev/null; then
-            echo "android.useAndroidX=true" >> src-tauri/gen/android/gradle.properties
-          fi
-          # Ensure INTERNET permission, extractNativeLibs, hardwareAccelerated, and HTTPS-only traffic
+          # Ensure INTERNET permission, hardwareAccelerated, and HTTPS-only traffic (omit extractNativeLibs so AGP 9 never conflicts with packaging DSL)
           MANIFEST="src-tauri/gen/android/app/src/main/AndroidManifest.xml"
           if [ -f "$MANIFEST" ]; then
             if ! grep -q 'android.permission.INTERNET' "$MANIFEST"; then
@@ -146,8 +182,9 @@ jobs:
           m = re.search(r'<application\b[^>]*>', txt)
           if m:
               tag = m.group(0)
+              # Remove deprecated/conflicting extractNativeLibs if present; Gradle packaging DSL controls this on AGP 8/9
+              tag = re.sub(r'\s*android:extractNativeLibs="[^"]*"', '', tag)
               for attr, val in [
-                  ('android:extractNativeLibs', 'true'),
                   ('android:hardwareAccelerated', 'true'),
                   ('android:usesCleartextTraffic', 'false'),
               ]:
@@ -165,7 +202,9 @@ jobs:
       - name: Build installable Android APK
         env:
           RUST_BACKTRACE: "1"
-        run: npx --yes @tauri-apps/cli@2 android build --apk --debug --target aarch64 --target armv7
+        run: |
+          set -o pipefail
+          npx --yes @tauri-apps/cli@2 android build --apk --debug --target aarch64 --target armv7 --verbose 2>&1 | tee /tmp/android-build.log
       - name: Verify APK contains native libs, dex, and frontend assets
         run: |
           shopt -s globstar nullglob
@@ -198,6 +237,14 @@ jobs:
           echo "JAVA_HOME=${JAVA_HOME:-}"
           echo "ANDROID_HOME=${ANDROID_HOME:-}"
           echo "NDK_HOME=${NDK_HOME:-}"
+          echo "CC_aarch64_linux_android=${CC_aarch64_linux_android:-}"
+          echo "CC_armv7_linux_androideabi=${CC_armv7_linux_androideabi:-}"
+          if [ -f /tmp/android-build.log ]; then
+            echo "=== Key error summary (if any) ==="
+            grep -nE 'FAILURE:|What went wrong|Caused by:|error\[E[0-9]+\]|^error:|e: file://' /tmp/android-build.log | tail -n 80 || true
+            echo "=== Last 40 lines of Android build log ==="
+            tail -n 40 /tmp/android-build.log || true
+          fi
           ls -lh src-tauri/gen/android/app/build/outputs/apk/*/*/*.apk 2>/dev/null || true
           ls -lh src-tauri/gen/android/app/build/outputs/apk/*/*.apk 2>/dev/null || true
       - uses: actions/upload-artifact@v4

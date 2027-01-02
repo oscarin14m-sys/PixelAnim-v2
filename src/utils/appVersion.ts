@@ -5,7 +5,7 @@
  * Never throws or spams the console when offline or when no release is published yet.
  */
 
-export const APP_VERSION = '0.82';
+export const APP_VERSION = '0.83';
 export const UPDATE_REPO = 'oscarin14m-sys/PixelAnim-v2';
 export const UPDATE_CHECK_URL = `https://api.github.com/repos/${UPDATE_REPO}/releases?per_page=10`;
 export const UPDATE_FALLBACK_URL = `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`;
