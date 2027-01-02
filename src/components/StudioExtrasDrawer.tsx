@@ -68,7 +68,7 @@ export interface CustomBrushPreset {
 }
 
 export interface StudioExtrasDrawerProps {
-  open: boolean;
+  section: ExtrasTabId | null;
   onClose: () => void;
   primaryColor: string;
   secondaryColor: string;
@@ -183,7 +183,6 @@ export interface StudioExtrasDrawerProps {
 }
 
 export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => {
-  const [tab, setTab] = useState<ExtrasTabId>('draw');
   const [rotAngle, setRotAngle] = useState(30);
   const [shadeAngle, setShadeAngle] = useState(-45);
   const [shadeBayer, setShadeBayer] = useState(true);
@@ -194,14 +193,14 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
   const [wrapY, setWrapY] = useState(0);
   const [adjCfg, setAdjCfg] = useState<AdjustmentLayerConfig>(createDefaultAdjustmentConfig());
   const [customBrush, setCustomBrush] = useState<CustomBrushPreset>({
-    name: 'Mi Pincel Pro',
+    name: 'Mi Pincel',
     size: 14,
     angle: 25,
     scatter: 20,
     flow: 85,
   });
   const [textMeta, setTextMeta] = useState<EditableTextLayerMeta>({
-    text: 'Texto Pro',
+    text: 'Texto',
     fontFamily: 'sans-serif',
     fontSize: 42,
     color: props.primaryColor,
@@ -219,15 +218,37 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
     [props.rigBones]
   );
 
-  if (!props.open) return null;
+  const tab = props.section;
+  if (!tab) return null;
 
-  const tabs: { id: ExtrasTabId; label: string; icon: React.ReactNode }[] = [
-    { id: 'draw', label: 'Dibujo', icon: <PenTool className="h-3.5 w-3.5" /> },
-    { id: 'pixel', label: 'Pixel Art', icon: <Grid className="h-3.5 w-3.5" /> },
-    { id: 'anim', label: 'Animación', icon: <Spline className="h-3.5 w-3.5" /> },
-    { id: 'layers', label: 'Capas/Color', icon: <Layers className="h-3.5 w-3.5" /> },
-    { id: 'extras', label: 'Extras', icon: <Sparkles className="h-3.5 w-3.5" /> },
-  ];
+  const sectionMeta: Record<ExtrasTabId, { title: string; subtitle: string; icon: React.ReactNode }> = {
+    draw: {
+      title: 'Herramientas de Dibujo',
+      subtitle: 'Licuar, Pluma Bézier, Clonar, Perspectiva, Reglas, Stylus y Creador de Pincel',
+      icon: <PenTool className="h-4 w-4 text-[var(--studio-accent)]" />,
+    },
+    pixel: {
+      title: 'Herramientas de Pixel Art',
+      subtitle: 'Tilemap 3×3, Subdivisión, Auto-Outline, Reemplazo, RotSprite y Auditor de Paleta',
+      icon: <Grid className="h-4 w-4 text-[var(--studio-accent)]" />,
+    },
+    anim: {
+      title: 'Opciones de Animación',
+      subtitle: 'Curvas Bézier, Audio, Ruta, Estela, Cámara Virtual, Cebolla y Esqueleto 2D',
+      icon: <Spline className="h-4 w-4 text-[var(--studio-accent)]" />,
+    },
+    layers: {
+      title: 'Máscaras, Texto y Ajustes',
+      subtitle: 'Máscara de capa, Gap Close, Deformación 4 esquinas, Niveles, Texto, Alineación e Historial',
+      icon: <Layers className="h-4 w-4 text-[var(--studio-accent)]" />,
+    },
+    extras: {
+      title: 'Vista, Referencia y Atajos',
+      subtitle: 'Referencia flotante, Navegador, Modo Zen, Comparador Antes/Después, Timelapse y Atajos',
+      icon: <Sparkles className="h-4 w-4 text-[var(--studio-accent)]" />,
+    },
+  };
+  const currentMeta = sectionMeta[tab];
 
   const cardCls =
     'rounded-xl border border-[var(--studio-border)] bg-[var(--studio-card-bg)] p-2.5 flex flex-col gap-2';
@@ -238,56 +259,46 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
 
   return (
     <div
-      data-testid="suite-pro-drawer"
+      data-testid={`tool-panel-${tab}`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) props.onClose();
+      }}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4"
     >
-      <div className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-panel)] shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--studio-border)] px-4 py-3">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[var(--studio-accent)]" />
-            <h2 className="text-sm font-bold text-[var(--studio-text)]">
-              Suite Pro · Herramientas Avanzadas
-            </h2>
+      <div className="flex max-h-[88dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-panel)] shadow-2xl">
+        {/* Contextual Header */}
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--studio-border)] px-4 py-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--studio-accent)]/15">
+              {currentMeta.icon}
+            </div>
+            <div className="min-w-0">
+              <h2 className="truncate text-sm font-bold text-[var(--studio-text)]">
+                {currentMeta.title}
+              </h2>
+              <p className="truncate text-[10px] text-[var(--studio-muted)]">
+                {currentMeta.subtitle}
+              </p>
+            </div>
           </div>
           <button
             type="button"
-            aria-label="Cerrar Suite Pro"
+            aria-label={`Cerrar ${currentMeta.title}`}
             onClick={props.onClose}
-            className="rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface)] p-1 text-[var(--studio-muted)] hover:text-white"
+            className="shrink-0 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface)] p-1.5 text-[var(--studio-muted)] hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Tab Bar */}
-        <div className="flex gap-1 overflow-x-auto border-b border-[var(--studio-border)] bg-[var(--studio-surface)]/50 px-3 py-2">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              data-testid={`suite-tab-${t.id}`}
-              onClick={() => setTab(t.id)}
-              className={`flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
-                tab === t.id
-                  ? 'bg-[var(--studio-accent)] text-[var(--studio-accent-fg)]'
-                  : 'text-[var(--studio-muted)] hover:bg-[var(--studio-surface)] hover:text-[var(--studio-text)]'
-              }`}
-            >
-              {t.icon}
-              {t.label}
-            </button>
-          ))}
-        </div>
-
         {/* Body */}
         <div className="studio-scroll grid flex-1 grid-cols-1 gap-2.5 overflow-y-auto p-3 sm:grid-cols-2">
-          {/* TAB 1: DIBUJO HD */}
+          {/* SECTION 1: DIBUJO HD */}
           {tab === 'draw' && (
             <>
               <div className={cardCls}>
                 <span className="text-xs font-bold text-[var(--studio-text)]">
-                  #1 Licuar / Deformar
+                  Licuar / Deformar
                 </span>
                 <div className="grid grid-cols-2 gap-1.5">
                   {(['push', 'bloat', 'pinch', 'twirl'] as LiquifyMode[]).map((m) => (
@@ -315,7 +326,7 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
 
               <div className={cardCls}>
                 <span className="text-xs font-bold text-[var(--studio-text)]">
-                  #2 Pluma Bézier y #8 Clonar
+                  Pluma Bézier y Clonar
                 </span>
                 <div className="flex flex-col gap-1.5">
                   <button
@@ -344,7 +355,7 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
               <div className={cardCls}>
                 <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--studio-text)]">
                   <Compass className="h-3.5 w-3.5 text-[var(--studio-accent)]" />
-                  #3 Guías de Perspectiva
+                  Guías de Perspectiva
                 </span>
                 <div className="grid grid-cols-4 gap-1">
                   {(['off', '1pt', '2pt', '3pt'] as const).map((m) => (
@@ -373,7 +384,7 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
               <div className={cardCls}>
                 <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--studio-text)]">
                   <Ruler className="h-3.5 w-3.5 text-[var(--studio-accent)]" />
-                  #4 Reglas en Lienzo
+                  Reglas en Lienzo
                 </span>
                 <div className="grid grid-cols-4 gap-1">
                   {(['off', 'circle', 'ellipse', 'line'] as const).map((k) => (
@@ -413,7 +424,7 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
 
               <div className={cardCls}>
                 <span className="text-xs font-bold text-[var(--studio-text)]">
-                  #5 Stylus y #7 Pincel de Ajuste
+                  Stylus y Pincel de Ajuste
                 </span>
                 <div className="flex gap-2 text-[11px]">
                   <label className="flex items-center gap-1 text-[var(--studio-muted)]">
@@ -459,7 +470,7 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
 
               <div className={cardCls}>
                 <span className="text-xs font-bold text-[var(--studio-text)]">
-                  #6 Creador de Pincel
+                  Creador de Pincel
                 </span>
                 <input
                   type="text"
@@ -509,7 +520,7 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
             <>
               <div className={cardCls}>
                 <span className="text-xs font-bold text-[var(--studio-text)]">
-                  #9 Tilemap 3×3 y #15 Subdivisión
+                  Tilemap 3×3 y Subdivisión
                 </span>
                 <button
                   type="button"
@@ -542,7 +553,7 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
 
               <div className={cardCls}>
                 <span className="text-xs font-bold text-[var(--studio-text)]">
-                  #10 Auto-Outline Inteligente
+                  Auto-Outline Inteligente
                 </span>
                 <div className="flex gap-1.5">
                   <button
@@ -580,7 +591,7 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
 
               <div className={cardCls}>
                 <span className="text-xs font-bold text-[var(--studio-text)]">
-                  #11 / #12 Reemplazo y Paleta Indexada
+                  Reemplazo y Paleta Indexada
                 </span>
                 <div className="flex items-center justify-between text-[10px] text-[var(--studio-muted)]">
                   <span className="flex items-center gap-1">
@@ -629,7 +640,7 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
 
               <div className={cardCls}>
                 <span className="text-xs font-bold text-[var(--studio-text)]">
-                  #13 RotSprite y #14 Auto-Sombra
+                  RotSprite y Auto-Sombra
                 </span>
                 <label className="flex flex-col text-[10px] text-[var(--studio-muted)]">
                   Ángulo RotSprite: {rotAngle}°
@@ -681,7 +692,7 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--studio-text)]">
                     <Palette className="h-3.5 w-3.5 text-[var(--studio-accent)]" />
-                    #16 Auditor de Paleta e Histograma
+                    Auditor de Paleta e Histograma
                   </span>
                   <button
                     type="button"
@@ -738,7 +749,7 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
             <>
               <div className={cardCls}>
                 <span className="text-xs font-bold text-[var(--studio-text)]">
-                  #17 Curva Bézier (Graph Editor)
+                  Curva Bézier (Graph Editor)
                 </span>
                 <svg
                   viewBox="0 0 100 100"
@@ -793,7 +804,7 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
               <div className={cardCls}>
                 <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--studio-text)]">
                   <AudioWaveform className="h-3.5 w-3.5 text-[var(--studio-accent)]" />
-                  #19 Pista de Audio y #18/#23
+                  Pista de Audio y Guías de Movimiento
                 </span>
                 <input
                   ref={audioInputRef}
@@ -823,21 +834,21 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
                   onClick={props.onToggleMotionPath}
                   className={props.showMotionPath ? activeBtnCls : btnCls}
                 >
-                  #18 Motion Path: {props.showMotionPath ? 'ON' : 'OFF'}
+                  Motion Path: {props.showMotionPath ? 'ON' : 'OFF'}
                 </button>
                 <button
                   type="button"
                   onClick={props.onToggleMotionTrail}
                   className={props.motionTrailEnabled ? activeBtnCls : btnCls}
                 >
-                  #23 Motion Trail: {props.motionTrailEnabled ? 'ON' : 'OFF'}
+                  Motion Trail: {props.motionTrailEnabled ? 'ON' : 'OFF'}
                 </button>
               </div>
 
               <div className={cardCls}>
                 <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--studio-text)]">
                   <Camera className="h-3.5 w-3.5 text-[var(--studio-accent)]" />
-                  #20 Cámara Virtual y #21 Cebolla
+                  Cámara Virtual y Cebolla Avanzada
                 </span>
                 <label className="flex items-center justify-between text-[11px]">
                   <span>Activar Cámara Virtual</span>
@@ -921,7 +932,7 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
               <div className={cardCls}>
                 <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--studio-text)]">
                   <Bone className="h-3.5 w-3.5 text-[var(--studio-accent)]" />
-                  #22 Rigging 2D (FK) y #24 Wrap
+                  Rigging 2D (FK) y Wrap Cíclico
                 </span>
                 <svg
                   viewBox="0 0 200 185"
@@ -992,7 +1003,7 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
             <>
               <div className={cardCls}>
                 <span className="text-xs font-bold text-[var(--studio-text)]">
-                  #33 Máscara de Capa y #36 Gap Close
+                  Máscara de Capa y Gap Close
                 </span>
                 <div className="grid grid-cols-2 gap-1.5">
                   <button type="button" onClick={props.onCreateLayerMask} className={btnCls}>
@@ -1021,14 +1032,14 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
                   className={btnCls}
                 >
                   <Scissors className="mr-1 inline h-3 w-3" />
-                  #37 Warp 4 Esquinas
+                  Warp 4 Esquinas
                 </button>
               </div>
 
               <div className={cardCls}>
                 <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--studio-text)]">
                   <Sliders className="h-3.5 w-3.5 text-[var(--studio-accent)]" />
-                  #34 Ajuste No Destructivo
+                  Ajuste No Destructivo
                 </span>
                 <div className="grid grid-cols-2 gap-1.5 text-[10px] text-[var(--studio-muted)]">
                   <label>
@@ -1093,7 +1104,7 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
               <div className={cardCls}>
                 <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--studio-text)]">
                   <Type className="h-3.5 w-3.5 text-[var(--studio-accent)]" />
-                  #35 Texto Vectorial Editable
+                  Texto Vectorial Editable
                 </span>
                 <input
                   type="text"
@@ -1130,7 +1141,7 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
 
               <div className={cardCls}>
                 <span className="text-xs font-bold text-[var(--studio-text)]">
-                  #38 Alineación de Capas
+                  Alineación de Capas
                 </span>
                 <div className="grid grid-cols-3 gap-1">
                   <button type="button" onClick={() => props.onAlignLayers('left')} className={btnCls} title="Izquierda">
@@ -1165,7 +1176,7 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
               <div className={`${cardCls} sm:col-span-2`}>
                 <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--studio-text)]">
                   <History className="h-3.5 w-3.5 text-[var(--studio-accent)]" />
-                  #39 Historial Visual Navegable
+                  Historial Visual Navegable
                 </span>
                 <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto">
                   {props.historyEntries.length === 0 ? (
@@ -1194,7 +1205,7 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
             <>
               <div className={cardCls}>
                 <span className="text-xs font-bold text-[var(--studio-text)]">
-                  #46 Referencia, #47 Navegador y #49 Zen
+                  Referencia, Navegador y Modo Zen
                 </span>
                 <button
                   type="button"
@@ -1230,7 +1241,7 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
               <div className={cardCls}>
                 <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--studio-text)]">
                   <Columns2 className="h-3.5 w-3.5 text-[var(--studio-accent)]" />
-                  #50 Comparador y Timelapse
+                  Comparador y Timelapse
                 </span>
                 <button
                   type="button"
@@ -1269,7 +1280,7 @@ export const StudioExtrasDrawer: React.FC<StudioExtrasDrawerProps> = (props) => 
               <div className={`${cardCls} sm:col-span-2`}>
                 <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--studio-text)]">
                   <Keyboard className="h-3.5 w-3.5 text-[var(--studio-accent)]" />
-                  #48 Perfiles de Atajos de Teclado
+                  Perfiles de Atajos de Teclado
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {(Object.keys(SHORTCUT_PROFILES) as ShortcutProfileId[]).map((pid) => (

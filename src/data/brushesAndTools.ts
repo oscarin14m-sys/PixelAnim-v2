@@ -32,6 +32,7 @@ export const BRUSHES: BrushDef[] = [
   { id: 'reedpen', name: 'Pluma de Caña', cat: 'Entintado', soft: false, description: 'Plumilla rústica de trazo expresivo con descarga irregular', isNew: true },
   { id: 'sumitip', name: 'Punta Sumi-e', cat: 'Entintado', soft: false, description: 'Punta oriental flexible que mezcla tinta densa y arrastre seco', isNew: true },
   { id: 'micronpen', name: 'Micron 0.2', cat: 'Entintado', soft: true, description: 'Tiralíneas ultrafino de precisión para cómic y arquitectura', isNew: true },
+  { id: 'markerchisel', name: 'Rotulador Bisel', cat: 'Entintado', soft: false, description: 'Punta biselada tipo marcador de alcohol con capas translúcidas', isNew: true },
 
   // Pintura
   { id: 'airbrush', name: 'Aerógrafo', cat: 'Pintura', soft: true, description: 'Difuminado suave para luces y gradientes' },
@@ -73,6 +74,8 @@ export const BRUSHES: BrushDef[] = [
   { id: 'wcbleed', name: 'Acuarela Sangrante', cat: 'Pintura', soft: false, description: 'Pigmento húmedo sobre húmedo que se filtra por las fibras del papel', isNew: true },
   { id: 'wcflat', name: 'Brocha Acuarela', cat: 'Pintura', soft: false, description: 'Brocha plana de pelo suave con bandas translúcidas y costuras oscuras', isNew: true },
   { id: 'wcdry', name: 'Acuarela Seca', cat: 'Pintura', soft: false, description: 'Poca agua arrastrando pigmento solo por las crestas del papel algodón', isNew: true },
+  { id: 'pastelcrayon', name: 'Pastel Óleo', cat: 'Pintura', soft: false, description: 'Barra cremosa de pastel al óleo con estrías densas y grano de papel', isNew: true },
+  { id: 'wetblender', name: 'Aguada Cristal', cat: 'Pintura', soft: false, description: 'Veladura cristalina luminosa con borde definido ideal para cielos y reflejos', isNew: true },
 
   // Texturas
   { id: 'cloud', name: 'Nube / Neblina', cat: 'Texturas', soft: true, description: 'Volumen atmosférico con múltiples motas suaves' },
@@ -129,6 +132,7 @@ export const BRUSHES: BrushDef[] = [
   { id: 'pixelstipple', name: 'Punteado Pixel', cat: 'Pixel Art', soft: false, description: 'Dispersión nítida 1:1 de píxeles para césped, piedra y textura retro', isNew: true },
   { id: 'pixelspark', name: 'Brillo Pixel', cat: 'Pixel Art', soft: false, description: 'Destello retro de 4 puntas alineado a rejilla 1:1', isNew: true },
   { id: 'pixelchecker', name: 'Ajedrez 2x2', cat: 'Pixel Art', soft: false, description: 'Trama geométrica ajedrezada 2x2 nítida para pisos y sombras', isNew: true },
+  { id: 'pixelbevel', name: 'Pixel Relieve', cat: 'Pixel Art', soft: false, description: 'Bloque 1:1 biselado con luz superior y sombra inferior para tiles y botones', isNew: true },
 
   // Borradores
   { id: 'softeraser', name: 'Goma Suave', cat: 'Borradores', soft: true, description: 'Borrado difuminado progresivo' },

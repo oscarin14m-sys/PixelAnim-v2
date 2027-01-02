@@ -5,7 +5,7 @@
  * Never throws or spams the console when offline or when no release is published yet.
  */
 
-export const APP_VERSION = '0.81';
+export const APP_VERSION = '0.82';
 export const UPDATE_REPO = 'oscarin14m-sys/PixelAnim-v2';
 export const UPDATE_CHECK_URL = `https://api.github.com/repos/${UPDATE_REPO}/releases?per_page=10`;
 export const UPDATE_FALLBACK_URL = `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`;
@@ -14,10 +14,17 @@ export const UPDATE_DISMISS_STORAGE_KEY = 'pixelanim_dismissed_update_version';
 export const UPDATE_CACHE_STORAGE_KEY = 'pixelanim_update_check_cache';
 const UPDATE_CHECK_COOLDOWN_MS = 10 * 60 * 1000; // 10 minutes
 
+export interface ReleaseAssetInfo {
+  name: string;
+  url: string;
+  size?: number;
+}
+
 export interface AvailableUpdateInfo {
   version: string;
   downloadUrl: string;
   notes?: string;
+  assets?: ReleaseAssetInfo[];
 }
 
 export interface UpdateCheckResult {
@@ -33,7 +40,7 @@ export function normalizeVersionTag(raw: string): string {
 }
 
 /**
- * Compares dotted numeric versions (`"0.81"` vs `"0.82"` vs `"1.0.0"`).
+ * Compares dotted numeric versions (`"0.82"` vs `"0.83"` vs `"1.0.0"`).
  * Returns `1` if `a > b`, `-1` if `a < b`, or `0` if equal.
  */
 export function compareVersions(a: string, b: string): -1 | 0 | 1 {
@@ -55,6 +62,14 @@ export function compareVersions(a: string, b: string): -1 | 0 | 1 {
   return 0;
 }
 
+const ALLOWED_ASSET_HOSTS = new Set([
+  'github.com',
+  'objects.githubusercontent.com',
+  'release-assets.githubusercontent.com',
+]);
+
+const ALLOWED_ASSET_EXT_RE = /\.(exe|msi|apk|dmg|appimage|deb|zip)$/i;
+
 function isSafeHttpsUrl(raw: unknown): raw is string {
   if (typeof raw !== 'string') return false;
   try {
@@ -63,6 +78,95 @@ function isSafeHttpsUrl(raw: unknown): raw is string {
   } catch {
     return false;
   }
+}
+
+export function isAllowedUpdateAssetUrl(raw: unknown): raw is string {
+  if (typeof raw !== 'string') return false;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'https:') return false;
+    if (parsed.username || parsed.password) return false;
+    return ALLOWED_ASSET_HOSTS.has(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+function parseReleaseAssets(rawAssets: unknown): ReleaseAssetInfo[] {
+  if (!Array.isArray(rawAssets)) return [];
+  const list: ReleaseAssetInfo[] = [];
+  for (const item of rawAssets) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const name = typeof obj.name === 'string' ? obj.name.trim() : '';
+    const url = obj.browser_download_url ?? obj.url;
+    if (!name || !ALLOWED_ASSET_EXT_RE.test(name)) continue;
+    if (!isAllowedUpdateAssetUrl(url)) continue;
+    const size = typeof obj.size === 'number' && Number.isFinite(obj.size) && obj.size > 0 ? obj.size : undefined;
+    list.push({ name, url, size });
+  }
+  return list;
+}
+
+export type UpdateOsHint = 'windows' | 'android' | 'macos' | 'linux' | 'unknown';
+
+export function detectUpdateOsHint(): UpdateOsHint {
+  if (typeof navigator === 'undefined') return 'unknown';
+  const ua = (navigator.userAgent || '').toLowerCase();
+  if (/android/.test(ua)) return 'android';
+  if (/windows|win32|win64/.test(ua)) return 'windows';
+  if (/macintosh|mac os x/.test(ua)) return 'macos';
+  if (/linux|x11/.test(ua)) return 'linux';
+  return 'unknown';
+}
+
+/**
+ * Picks the best direct binary installer asset for the user's operating system.
+ * Returns `null` if the release does not publish a matching downloadable asset.
+ */
+export function selectUpdateAsset(
+  update: AvailableUpdateInfo,
+  osHint: UpdateOsHint = detectUpdateOsHint()
+): ReleaseAssetInfo | null {
+  const assets = update.assets ?? [];
+  if (assets.length === 0) {
+    // Custom JSON endpoint may pass a direct binary downloadUrl
+    if (isAllowedUpdateAssetUrl(update.downloadUrl)) {
+      try {
+        const pathname = new URL(update.downloadUrl).pathname;
+        const tail = pathname.split('/').pop() || '';
+        if (tail && ALLOWED_ASSET_EXT_RE.test(tail)) {
+          return { name: tail, url: update.downloadUrl };
+        }
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  const pickByPatterns = (patterns: RegExp[]): ReleaseAssetInfo | null => {
+    for (const re of patterns) {
+      const match = assets.find((a) => re.test(a.name));
+      if (match) return match;
+    }
+    return null;
+  };
+
+  if (osHint === 'android') {
+    return pickByPatterns([/universal.*\.apk$/i, /arm64.*\.apk$/i, /\.apk$/i]);
+  }
+  if (osHint === 'windows') {
+    return pickByPatterns([/setup.*\.exe$/i, /x64.*\.exe$/i, /\.exe$/i, /\.msi$/i]);
+  }
+  if (osHint === 'macos') {
+    return pickByPatterns([/aarch64.*\.dmg$/i, /\.dmg$/i]);
+  }
+  if (osHint === 'linux') {
+    return pickByPatterns([/\.appimage$/i, /\.deb$/i]);
+  }
+
+  return pickByPatterns([/\.exe$/i, /\.apk$/i, /\.msi$/i, /\.dmg$/i, /\.appimage$/i, /\.deb$/i]);
 }
 
 function parseSingleReleaseItem(
@@ -92,13 +196,16 @@ function parseSingleReleaseItem(
         ? obj.notes
         : '';
   const notes = rawNotes.trim().split('\n')[0]?.slice(0, 140) || undefined;
+  const assets = parseReleaseAssets(obj.assets);
 
-  return { version: latest, downloadUrl, notes };
+  return assets.length > 0
+    ? { version: latest, downloadUrl, notes, assets }
+    : { version: latest, downloadUrl, notes };
 }
 
 /**
- * Parses either a GitHub Releases API payload (array or single object: `tag_name`, `html_url`, `body`)
- * or a custom JSON payload (`version`, `downloadUrl`, `notes`).
+ * Parses either a GitHub Releases API payload (array or single object: `tag_name`, `html_url`, `body`, `assets`)
+ * or a custom JSON payload (`version`, `downloadUrl`, `notes`, `assets`).
  * For arrays, ignores drafts/prereleases and picks the highest published version.
  */
 export function parseUpdateCheckResponse(

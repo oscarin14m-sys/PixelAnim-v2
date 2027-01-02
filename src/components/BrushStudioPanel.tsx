@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Search, Star } from 'lucide-react';
+import { ChevronDown, Grid3X3, PenTool, Search, Star } from 'lucide-react';
 import { BRUSHES, BRUSH_CATEGORIES } from '../data/brushesAndTools';
 import { BrushCategory, BrushDef, RenderMode, ToolId } from '../types/studio';
 import { drawQuadraticSmooth, isEraserBrush } from '../utils/brushEngine';
@@ -33,6 +33,8 @@ interface BrushStudioPanelProps {
   onChangeBucketTolerance: (val: number) => void;
   onToggleSmoothStrokes: () => void;
   onToggleShapeFilled: () => void;
+  onOpenDrawTools?: () => void;
+  onOpenPixelTools?: () => void;
 }
 
 const brushPreviewCache = new Map<string, string>();
@@ -87,9 +89,17 @@ function getBrushPreviewDataUrl(brush: BrushDef): string {
                                     ? '#22d3ee'
                                     : brush.id === 'speedline'
                                       ? '#e2e8f0'
-                                      : brush.id === 'silkink'
-                                        ? '#f1f5f9'
-                                        : '#e2e8f0';
+                          : brush.id === 'silkink'
+                            ? '#f1f5f9'
+                            : brush.id === 'markerchisel'
+                              ? '#fb7185'
+                              : brush.id === 'pastelcrayon'
+                                ? '#fdba74'
+                                : brush.id === 'wetblender'
+                                  ? '#7dd3fc'
+                                  : brush.id === 'pixelbevel'
+                                    ? '#a3e635'
+                                    : '#e2e8f0';
 
   // For eraser brushes draw a faint slate strip first so erasing shows up visibly
   if (eraser) {
@@ -189,6 +199,8 @@ export const BrushStudioPanel: React.FC<BrushStudioPanelProps> = React.memo(({
   onChangeBucketTolerance,
   onToggleSmoothStrokes,
   onToggleShapeFilled,
+  onOpenDrawTools,
+  onOpenPixelTools,
 }) => {
   const [activeCat, setActiveCat] = useState<'Favoritos' | 'Todos' | BrushCategory>(
     renderMode === 'pixel' ? 'Pixel Art' : 'Todos'
@@ -403,6 +415,35 @@ export const BrushStudioPanel: React.FC<BrushStudioPanelProps> = React.memo(({
                 Relleno: {shapeFilled ? 'ON' : 'OFF'}
               </button>
             </div>
+          </div>
+        )}
+
+        {(onOpenDrawTools || onOpenPixelTools) && (
+          <div className="grid grid-cols-2 gap-1.5 border-t border-white/[0.06] pt-2">
+            {onOpenDrawTools && (
+              <button
+                type="button"
+                data-testid="btn-open-draw-tools"
+                onClick={onOpenDrawTools}
+                className="flex items-center justify-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 py-1.5 text-[10px] font-semibold text-gray-200 transition hover:border-[var(--studio-accent)]/60 hover:text-white"
+                title="Licuar, Pluma Bézier, Clonar, Perspectiva, Reglas, Stylus y Creador de Pincel"
+              >
+                <PenTool className="h-3 w-3 text-[var(--studio-accent)]" />
+                <span>Dibujo+</span>
+              </button>
+            )}
+            {onOpenPixelTools && (
+              <button
+                type="button"
+                data-testid="btn-open-pixel-tools"
+                onClick={onOpenPixelTools}
+                className="flex items-center justify-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 py-1.5 text-[10px] font-semibold text-gray-200 transition hover:border-[var(--studio-accent)]/60 hover:text-white"
+                title="Tilemap 3×3, Subdivisión, Auto-Outline, Reemplazar Color, RotSprite y Auditor"
+              >
+                <Grid3X3 className="h-3 w-3 text-emerald-400" />
+                <span>Pixel+</span>
+              </button>
+            )}
           </div>
         )}
       </div>

@@ -56,6 +56,7 @@ interface KeyframeTimelinePanelProps {
   onStepKeyframe: (dir: -1 | 1) => void;
   onSelectKeyframe: (layerId: string, kfId: string, timeSec: number) => void;
   onMoveKeyframeTime: (layerId: string, kfId: string, nextTimeSec: number) => void;
+  onOpenAnimTools?: () => void;
 }
 
 export const KeyframeTimelinePanel: React.FC<KeyframeTimelinePanelProps> = ({
@@ -89,6 +90,7 @@ export const KeyframeTimelinePanel: React.FC<KeyframeTimelinePanelProps> = ({
   onStepKeyframe,
   onSelectKeyframe,
   onMoveKeyframeTime,
+  onOpenAnimTools,
 }) => {
   const trackAreaRef = useRef<HTMLDivElement | null>(null);
   const [showOptions, setShowOptions] = useState(false);
@@ -283,6 +285,18 @@ export const KeyframeTimelinePanel: React.FC<KeyframeTimelinePanelProps> = ({
               {safeDuration}s · {fps}
             </span>
           </button>
+          {onOpenAnimTools && (
+            <button
+              type="button"
+              data-testid="btn-open-kf-anim-tools"
+              onClick={onOpenAnimTools}
+              title="Curvas Bézier, Audio, Cámara Virtual, Estela, Cebolla avanzada y Esqueleto 2D"
+              className="flex min-h-[32px] items-center gap-1 rounded-md border border-[var(--studio-accent)]/40 bg-[var(--studio-accent)]/10 px-2.5 py-1 text-[11px] font-bold text-[var(--studio-accent)] hover:bg-[var(--studio-accent)]/20 whitespace-nowrap"
+            >
+              <Route className="h-3.5 w-3.5" />
+              Curvas+
+            </button>
+          )}
         </div>
       </div>
 

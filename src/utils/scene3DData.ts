@@ -240,7 +240,7 @@ export interface Scene3DConfig {
   magneticSnap?: boolean;
   /** #32 Optional Bloom post-processing */
   bloomEnabled?: boolean;
-  /** v0.81 Active 3D brush preset ID (36 distinct brushes) */
+  /** v0.82 Active 3D brush preset ID (36 distinct brushes) */
   activeBrushStyle?: Scene3DBrushId;
 }
 

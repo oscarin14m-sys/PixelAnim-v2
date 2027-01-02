@@ -165,7 +165,7 @@ import {
   saveShortcutBindings,
   solveBoneChainFK,
 } from '../utils/studioExtras';
-import { StudioExtrasDrawer } from './StudioExtrasDrawer';
+import { ExtrasTabId, StudioExtrasDrawer } from './StudioExtrasDrawer';
 import {
   AudioWaveformStrip,
   BeforeAfterOverlay,
@@ -512,8 +512,8 @@ export const StudioView: React.FC<StudioViewProps> = ({
   const [renamingTitle, setRenamingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState(project.name);
 
-  // Suite Pro state (#1–#50)
-  const [suiteProOpen, setSuiteProOpen] = useState(false);
+  // Contextual tool sheet state (distributed across Drawing, Pixel Art, Animation, Layers & View)
+  const [activeToolSection, setActiveToolSection] = useState<ExtrasTabId | null>(null);
   const [liquifyActive, setLiquifyActive] = useState(false);
   const [liquifyMode, setLiquifyMode] = useState<LiquifyMode>('push');
   const [bezierPenOpen, setBezierPenOpen] = useState(false);
@@ -5756,7 +5756,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                 }`}
               >
                 {formatDimensionsPair(project.origW, project.origH)}
-                {!isMobileUI && <span className="hidden sm:inline"> · v0.81</span>}
+                {!isMobileUI && <span className="hidden sm:inline"> · v0.82</span>}
               </div>
             </button>
           )}
@@ -6075,6 +6075,18 @@ export const StudioView: React.FC<StudioViewProps> = ({
                     </label>
                     <button
                       type="button"
+                      data-testid="btn-menu-extras-tools"
+                      onClick={() => {
+                        setHeaderMoreOpen(false);
+                        setActiveToolSection('extras');
+                      }}
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-gray-300 hover:bg-white/[0.06] hover:text-white"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-[var(--studio-accent)]" />
+                      <span>Referencia, Zen y Timelapse</span>
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => {
                         setHeaderMoreOpen(false);
                         handleOpenStats();
@@ -6202,24 +6214,6 @@ export const StudioView: React.FC<StudioViewProps> = ({
 
           <button
             type="button"
-            data-testid="btn-suite-pro"
-            onClick={() => setSuiteProOpen(true)}
-            title="Suite Pro: herramientas avanzadas de Dibujo, Pixel Art, Animación y Extras"
-            aria-label="Suite Pro"
-            className={`flex items-center gap-1 rounded-lg border py-1.5 text-xs font-bold whitespace-nowrap transition ${
-              isMobileUI ? 'px-1.5' : 'px-2'
-            } ${
-              suiteProOpen || tilemapPreview || zenMode
-                ? 'border-[var(--studio-accent)] bg-[var(--studio-accent)]/20 text-[var(--studio-accent)]'
-                : 'border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-text)] hover:border-[var(--studio-accent)]'
-            }`}
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            {!isMobileUI && <span className="hidden md:inline">Suite Pro</span>}
-          </button>
-
-          <button
-            type="button"
             onClick={() => {
               commitFrameToProject();
               setExportModalOpen(true);
@@ -6281,6 +6275,36 @@ export const StudioView: React.FC<StudioViewProps> = ({
               </button>
             );
           })}
+
+          <div className="my-1 w-6 border-t border-[var(--studio-border)]" />
+          <button
+            type="button"
+            data-testid="btn-rail-draw-tools"
+            onClick={() => setActiveToolSection('draw')}
+            aria-label="Herramientas de Dibujo"
+            title="Dibujo+: Licuar, Bézier, Clonar, Perspectiva, Reglas, Stylus y Creador de Pincel"
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition ${
+              liquifyActive || cloneStampActive || Boolean(adjBrushMode) || activeToolSection === 'draw'
+                ? 'border-[var(--studio-accent)] bg-[var(--studio-accent)]/20 text-[var(--studio-accent)]'
+                : 'border-transparent text-gray-300 hover:bg-[var(--studio-surface)] hover:text-white'
+            }`}
+          >
+            <Sparkles className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            data-testid="btn-rail-pixel-tools"
+            onClick={() => setActiveToolSection('pixel')}
+            aria-label="Herramientas de Pixel Art"
+            title="Pixel+: Tilemap 3×3, Subdivisión, Auto-Outline, Reemplazar Color, RotSprite y Auditor"
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition ${
+              tilemapPreview || activeToolSection === 'pixel'
+                ? 'border-emerald-400 bg-emerald-500/20 text-emerald-300'
+                : 'border-transparent text-gray-300 hover:bg-[var(--studio-surface)] hover:text-white'
+            }`}
+          >
+            <Grid3X3 className="h-4 w-4" />
+          </button>
 
           <div className="mt-auto flex flex-col items-center gap-1.5 pt-2 border-t border-[var(--studio-border)] w-full">
             <button
@@ -6374,6 +6398,8 @@ export const StudioView: React.FC<StudioViewProps> = ({
             onChangeBucketTolerance={setBucketTolerance}
             onToggleSmoothStrokes={() => setSmoothStrokes((s) => !s)}
             onToggleShapeFilled={() => setShapeFilled((s) => !s)}
+            onOpenDrawTools={() => setActiveToolSection('draw')}
+            onOpenPixelTools={() => setActiveToolSection('pixel')}
           />
         </aside>
 
@@ -6557,6 +6583,8 @@ export const StudioView: React.FC<StudioViewProps> = ({
                   onChangeBucketTolerance={setBucketTolerance}
                   onToggleSmoothStrokes={() => setSmoothStrokes((s) => !s)}
                   onToggleShapeFilled={() => setShapeFilled((s) => !s)}
+                  onOpenDrawTools={() => setActiveToolSection('draw')}
+                  onOpenPixelTools={() => setActiveToolSection('pixel')}
                 />
               </div>
             </div>
@@ -8119,6 +8147,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                 onCreateLinkedInstance={handleCreateLinkedInstance}
                 onUpdateLayerMeta={handleUpdateLayerMeta}
                 onAddParticleLayer={handleAddParticleLayer}
+                onOpenLayerTools={() => setActiveToolSection('layers')}
               />
             ) : (
               <ColorInspector
@@ -8237,6 +8266,14 @@ export const StudioView: React.FC<StudioViewProps> = ({
                     onChangeBucketTolerance={setBucketTolerance}
                     onToggleSmoothStrokes={() => setSmoothStrokes((s) => !s)}
                     onToggleShapeFilled={() => setShapeFilled((s) => !s)}
+                    onOpenDrawTools={() => {
+                      setMobilePanel('none');
+                      setActiveToolSection('draw');
+                    }}
+                    onOpenPixelTools={() => {
+                      setMobilePanel('none');
+                      setActiveToolSection('pixel');
+                    }}
                   />
                 )}
                 {mobilePanel === 'layers' && (
@@ -8282,6 +8319,10 @@ export const StudioView: React.FC<StudioViewProps> = ({
                     onCreateLinkedInstance={handleCreateLinkedInstance}
                     onUpdateLayerMeta={handleUpdateLayerMeta}
                     onAddParticleLayer={handleAddParticleLayer}
+                    onOpenLayerTools={() => {
+                      setMobilePanel('none');
+                      setActiveToolSection('layers');
+                    }}
                   />
                 )}
                 {mobilePanel === 'color' && (
@@ -8495,6 +8536,19 @@ export const StudioView: React.FC<StudioViewProps> = ({
                         <BarChart3 className="h-4 w-4" />
                         Estadísticas
                       </button>
+
+                      <button
+                        type="button"
+                        data-testid="btn-mobile-extras-tools"
+                        onClick={() => {
+                          setMobilePanel('none');
+                          setActiveToolSection('extras');
+                        }}
+                        className="col-span-2 flex min-h-[42px] items-center justify-center gap-2 rounded-lg border border-[var(--studio-accent)]/45 bg-[var(--studio-accent)]/10 px-3 py-2 text-xs font-bold text-[var(--studio-accent)]"
+                      >
+                        <Sparkles className="h-4 w-4" />
+                        Referencia, Zen, Comparador y Timelapse
+                      </button>
                     </div>
 
                     {!isKeyframeMode && (
@@ -8517,7 +8571,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                       className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-card-bg)] px-3 py-2 text-xs font-semibold text-[var(--studio-accent)]"
                     >
                       <HelpCircle className="h-4 w-4" />
-                      Ver gestos táctiles y atajos (v0.81)
+                      Ver gestos táctiles y atajos (v0.82)
                     </button>
                   </div>
                 )}
@@ -8763,6 +8817,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
               seekPlayheadTime(t);
             }}
             onMoveKeyframeTime={handleMoveKeyframeTime}
+            onOpenAnimTools={() => setActiveToolSection('anim')}
           />
         ) : (
           <TimelinePanel
@@ -8828,6 +8883,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
               if (audioGuide?.url) URL.revokeObjectURL(audioGuide.url);
               setAudioGuide(null);
             }}
+            onOpenAnimTools={() => setActiveToolSection('anim')}
             onCycleFrameDuration={() => {
               const opts = [1, 2, 3, 4, 6, 8];
               const frames = project.frames.map((fr, idx) =>
@@ -9381,10 +9437,10 @@ export const StudioView: React.FC<StudioViewProps> = ({
         </div>
       )}
 
-      {/* Suite Pro Drawer & Floating Studio Overlays (#1–#50) */}
+      {/* Contextual Tool Sheets distributed across Drawing, Pixel Art, Animation, Layers & View */}
       <StudioExtrasDrawer
-        open={suiteProOpen}
-        onClose={() => setSuiteProOpen(false)}
+        section={activeToolSection}
+        onClose={() => setActiveToolSection(null)}
         primaryColor={primaryColor}
         secondaryColor={secondaryColor}
         liquifyActive={liquifyActive}

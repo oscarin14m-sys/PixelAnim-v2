@@ -1,5 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowDownToLine, Check, Copy, RefreshCw, Sparkles, X } from 'lucide-react';
+import {
+  ArrowDownToLine,
+  Check,
+  Copy,
+  FolderOpen,
+  Loader2,
+  Play,
+  RefreshCw,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import {
   APP_VERSION,
   AvailableUpdateInfo,
@@ -7,8 +17,14 @@ import {
   checkForAppUpdateDetailed,
   dismissUpdateVersion,
   getDismissedUpdateVersion,
+  selectUpdateAsset,
 } from '../utils/appVersion';
-import { detectRuntimePlatform, nativeOpenExternalUrl } from '../utils/nativePlatform';
+import {
+  detectRuntimePlatform,
+  nativeDownloadUpdate,
+  nativeOpenDownloadedFile,
+  nativeRevealInFolder,
+} from '../utils/nativePlatform';
 
 export function useAppUpdateCheck() {
   const [update, setUpdate] = useState<AvailableUpdateInfo | null>(null);
@@ -49,6 +65,10 @@ export function useAppUpdateCheck() {
   return { update, checking, checkNow, dismiss };
 }
 
+function formatBytesMB(bytes: number): string {
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 async function copyTextSafe(text: string): Promise<boolean> {
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
     try {
@@ -77,55 +97,178 @@ async function copyTextSafe(text: string): Promise<boolean> {
   return false;
 }
 
+type DownloadPhase = 'idle' | 'downloading' | 'done' | 'error';
+
 export const UpdatePendingBanner: React.FC<{
   update: AvailableUpdateInfo | null;
   onDismiss: () => void;
 }> = ({ update, onDismiss }) => {
   const [copied, setCopied] = useState(false);
+  const [phase, setPhase] = useState<DownloadPhase>('idle');
+  const [progressPct, setProgressPct] = useState<number | null>(null);
+  const [downloadedBytes, setDownloadedBytes] = useState(0);
+  const [totalBytes, setTotalBytes] = useState<number | null>(null);
+  const [savedPath, setSavedPath] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [showUrlFallback, setShowUrlFallback] = useState(false);
 
   useEffect(() => {
     setCopied(false);
+    setPhase('idle');
+    setProgressPct(null);
+    setDownloadedBytes(0);
+    setTotalBytes(null);
+    setSavedPath(null);
     setStatusMsg(null);
     setShowUrlFallback(false);
   }, [update?.version]);
 
   if (!update) return null;
 
+  const targetAsset = selectUpdateAsset(update);
+  const fallbackUrl = targetAsset?.url || update.downloadUrl;
+
   const handleCopy = async () => {
-    const ok = await copyTextSafe(update.downloadUrl);
+    const ok = await copyTextSafe(fallbackUrl);
     if (ok) {
       setCopied(true);
-      setStatusMsg('Enlace copiado. Pégalo en tu navegador para descargar.');
+      setStatusMsg('Enlace copiado al portapapeles.');
       window.setTimeout(() => setCopied(false), 2400);
     } else {
       setShowUrlFallback(true);
     }
   };
 
-  const handleDownloadClick = async (e: React.MouseEvent<HTMLAnchorElement>) => {
+  const handleBrowserStreamDownload = async (assetUrl: string, assetName: string) => {
+    setPhase('downloading');
+    setProgressPct(0);
+    setDownloadedBytes(0);
+    setTotalBytes(targetAsset?.size ?? null);
+    setStatusMsg(`Descargando ${assetName} dentro de la app...`);
+    try {
+      const res = await fetch(assetUrl);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const contentLen = Number(res.headers.get('content-length') || '0') || targetAsset?.size || 0;
+      if (contentLen > 0) setTotalBytes(contentLen);
+
+      if (res.body && typeof res.body.getReader === 'function') {
+        const reader = res.body.getReader();
+        const chunks: Uint8Array[] = [];
+        let received = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value) {
+            chunks.push(value);
+            received += value.byteLength;
+            setDownloadedBytes(received);
+            if (contentLen > 0) {
+              setProgressPct(Math.min(99, Math.round((received * 100) / contentLen)));
+            }
+          }
+        }
+        const blob = new Blob(chunks as BlobPart[]);
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = assetName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.setTimeout(() => URL.revokeObjectURL(blobUrl), 10_000);
+      } else {
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = assetName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.setTimeout(() => URL.revokeObjectURL(blobUrl), 10_000);
+      }
+
+      setProgressPct(100);
+      setPhase('done');
+      setStatusMsg(`Descarga lista: ${assetName}`);
+    } catch {
+      setPhase('error');
+      setShowUrlFallback(true);
+      setStatusMsg('El servidor bloqueó la descarga directa en navegador. Copia el enlace abajo.');
+    }
+  };
+
+  const handleDownloadClick = async () => {
+    if (phase === 'downloading') return;
     const platform = detectRuntimePlatform();
+
+    if (!targetAsset) {
+      setPhase('error');
+      setShowUrlFallback(true);
+      setStatusMsg(
+        'Este release aún no incluye el archivo instalador directo para tu dispositivo. Copia el enlace para ver los archivos.'
+      );
+      return;
+    }
+
     if (!platform.isTauri) {
-      // Let native <a href target="_blank"> open in a new tab in standard browsers / PWAs
+      await handleBrowserStreamDownload(targetAsset.url, targetAsset.name);
       return;
     }
 
-    e.preventDefault();
-    const opened = await nativeOpenExternalUrl(update.downloadUrl);
-    if (opened) {
-      setStatusMsg('Abriendo GitHub en tu navegador...');
-      return;
-    }
+    // Native in-app HTTPS download via Rust (zero Edge / external browser)
+    setPhase('downloading');
+    setProgressPct(0);
+    setDownloadedBytes(0);
+    setTotalBytes(targetAsset.size ?? null);
+    setSavedPath(null);
+    setShowUrlFallback(false);
+    setStatusMsg(`Descargando ${targetAsset.name}...`);
 
-    // Android WebView or fallback if OS opener failed: copy URL & expose selectable link
-    const ok = await copyTextSafe(update.downloadUrl);
-    setShowUrlFallback(true);
-    if (ok) {
-      setCopied(true);
-      setStatusMsg('Enlace copiado. Pégalo en Chrome o tu navegador.');
+    const result = await nativeDownloadUpdate(targetAsset.url, targetAsset.name, (prog) => {
+      setDownloadedBytes(prog.downloadedBytes);
+      if (prog.totalBytes) setTotalBytes(prog.totalBytes);
+      if (prog.percent !== null) setProgressPct(prog.percent);
+      if (prog.error) {
+        setStatusMsg(prog.error);
+      }
+    });
+
+    if (result.ok) {
+      setPhase('done');
+      setProgressPct(100);
+      setSavedPath(result.path);
+      setStatusMsg(
+        platform.kind === 'tauri-android'
+          ? `APK guardada en Descargas (${targetAsset.name}). Ábrela desde tu carpeta Descargas para instalar.`
+          : `Descarga completada: ${targetAsset.name}`
+      );
     } else {
-      setStatusMsg('Copia el enlace de abajo y ábrelo en tu navegador.');
+      setPhase('error');
+      setShowUrlFallback(true);
+      setStatusMsg(result.error || 'No se pudo descargar la actualización.');
+    }
+  };
+
+  const handleInstallOpen = async () => {
+    if (!savedPath) return;
+    const res = await nativeOpenDownloadedFile(savedPath);
+    if (!res.ok) {
+      if (res.error === 'ANDROID_OPEN_MANUAL') {
+        setStatusMsg('Abre la carpeta Descargas de tu teléfono y toca el archivo APK para instalar.');
+      } else {
+        setStatusMsg(res.error);
+      }
+    } else {
+      setStatusMsg('Iniciando instalador...');
+    }
+  };
+
+  const handleRevealFolder = async () => {
+    if (!savedPath) return;
+    const ok = await nativeRevealInFolder(savedPath);
+    if (!ok) {
+      setStatusMsg(`Guardado en: ${savedPath}`);
     }
   };
 
@@ -145,33 +288,85 @@ export const UpdatePendingBanner: React.FC<{
         <p className="mt-0.5 text-[11px] leading-snug text-[var(--studio-muted)]">
           {update.notes || `Tienes v${APP_VERSION}. Hay una versión más reciente disponible.`}
         </p>
+
+        {phase === 'downloading' && (
+          <div className="mt-2" data-testid="update-download-progress">
+            <div className="flex items-center justify-between text-[10px] font-semibold text-[var(--studio-text)]">
+              <span>{progressPct !== null ? `${progressPct}%` : 'Descargando...'}</span>
+              <span className="font-mono text-[var(--studio-muted)]">
+                {formatBytesMB(downloadedBytes)}
+                {totalBytes ? ` / ${formatBytesMB(totalBytes)}` : ''}
+              </span>
+            </div>
+            <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[var(--studio-surface)]">
+              <div
+                className="h-full rounded-full bg-[var(--studio-accent)] transition-all duration-150"
+                style={{ width: `${progressPct !== null ? Math.max(4, progressPct) : 35}%` }}
+              />
+            </div>
+          </div>
+        )}
+
         {statusMsg && (
-          <p className="mt-1 text-[10px] font-semibold text-emerald-300" data-testid="text-update-status">
+          <p
+            className={`mt-1 text-[10px] font-semibold ${
+              phase === 'error' ? 'text-amber-300' : 'text-emerald-300'
+            }`}
+            data-testid="text-update-status"
+          >
             {statusMsg}
           </p>
         )}
+
         {showUrlFallback && (
           <input
             type="text"
             readOnly
-            value={update.downloadUrl}
+            value={fallbackUrl}
             onFocus={(ev) => ev.currentTarget.select()}
             aria-label="Enlace de descarga"
             className="mt-1.5 w-full rounded-md border border-[var(--studio-border)] bg-[var(--studio-surface)] px-2 py-1 font-mono text-[10px] text-[var(--studio-text)] outline-none"
           />
         )}
+
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <a
-            href={update.downloadUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={handleDownloadClick}
-            data-testid="link-download-update"
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--studio-accent)] px-2.5 py-1 text-[11px] font-bold text-[var(--studio-accent-fg)] transition hover:brightness-110"
-          >
-            <ArrowDownToLine className="h-3.5 w-3.5" />
-            <span>Descargar</span>
-          </a>
+          {phase === 'done' && savedPath ? (
+            <>
+              <button
+                type="button"
+                onClick={() => void handleInstallOpen()}
+                data-testid="btn-install-update"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-slate-950 transition hover:brightness-110"
+              >
+                <Play className="h-3 w-3" />
+                <span>Instalar</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleRevealFolder()}
+                data-testid="btn-reveal-update"
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--studio-border)] bg-[var(--studio-surface)] px-2 py-1 text-[11px] font-semibold text-[var(--studio-text)] transition hover:bg-[var(--studio-hover)]"
+              >
+                <FolderOpen className="h-3 w-3" />
+                <span>Carpeta</span>
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              disabled={phase === 'downloading'}
+              onClick={() => void handleDownloadClick()}
+              data-testid="link-download-update"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--studio-accent)] px-2.5 py-1 text-[11px] font-bold text-[var(--studio-accent-fg)] transition hover:brightness-110 disabled:opacity-65"
+            >
+              {phase === 'downloading' ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <ArrowDownToLine className="h-3.5 w-3.5" />
+              )}
+              <span>{phase === 'downloading' ? 'Descargando...' : 'Descargar'}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void handleCopy()}

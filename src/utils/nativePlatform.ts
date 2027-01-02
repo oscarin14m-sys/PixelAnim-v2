@@ -150,6 +150,106 @@ export async function getNativeSystemInfo(): Promise<NativeSystemInfo | null> {
   return invokeNative<NativeSystemInfo>('get_system_info');
 }
 
+export interface UpdateDownloadProgress {
+  fileName: string;
+  downloadedBytes: number;
+  totalBytes: number | null;
+  percent: number | null;
+  done: boolean;
+  path: string | null;
+  error: string | null;
+}
+
+interface TauriEventInternals {
+  transformCallback?: (cb: (ev: { payload: UpdateDownloadProgress }) => void, once?: boolean) => number;
+  unregisterCallback?: (id: number) => void;
+}
+
+async function listenUpdateProgress(
+  onProgress: (progress: UpdateDownloadProgress) => void
+): Promise<(() => void) | null> {
+  const win = window as unknown as {
+    __TAURI_INTERNALS__?: TauriInternals & TauriEventInternals;
+  };
+  const internals = win.__TAURI_INTERNALS__;
+  if (!internals || typeof internals.invoke !== 'function' || typeof internals.transformCallback !== 'function') {
+    return null;
+  }
+  const handlerId = internals.transformCallback((ev) => {
+    if (ev && ev.payload) onProgress(ev.payload);
+  });
+  try {
+    const eventId = await internals.invoke<number>('plugin:event|listen', {
+      event: 'update-download-progress',
+      target: { kind: 'Any' },
+      handler: handlerId,
+    });
+    return () => {
+      void internals.invoke('plugin:event|unlisten', {
+        event: 'update-download-progress',
+        eventId,
+      }).catch(() => {});
+      internals.unregisterCallback?.(handlerId);
+    };
+  } catch {
+    internals.unregisterCallback?.(handlerId);
+    return null;
+  }
+}
+
+/**
+ * Downloads a release installer directly inside the Tauri app (never launching Edge/external browser).
+ * Emits live progress updates via `onProgress`. Returns the saved file path on success.
+ */
+export async function nativeDownloadUpdate(
+  url: string,
+  fileName: string,
+  onProgress?: (progress: UpdateDownloadProgress) => void
+): Promise<{ ok: true; path: string } | { ok: false; error: string }> {
+  const tauri = getTauriInternals();
+  if (!tauri) return { ok: false, error: 'NOT_TAURI' };
+
+  const unlisten = onProgress ? await listenUpdateProgress(onProgress) : null;
+  try {
+    const savedPath = await tauri.invoke<string>('download_update_file', { url, fileName });
+    return { ok: true, path: savedPath };
+  } catch (err) {
+    return {
+      ok: false,
+      error: typeof err === 'string' ? err : err instanceof Error ? err.message : 'Error al descargar',
+    };
+  } finally {
+    unlisten?.();
+  }
+}
+
+export async function nativeOpenDownloadedFile(
+  path: string
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const tauri = getTauriInternals();
+  if (!tauri) return { ok: false, error: 'NOT_TAURI' };
+  try {
+    await tauri.invoke('open_downloaded_file', { path });
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: typeof err === 'string' ? err : err instanceof Error ? err.message : 'No se pudo abrir',
+    };
+  }
+}
+
+export async function nativeRevealInFolder(path: string): Promise<boolean> {
+  const tauri = getTauriInternals();
+  if (!tauri) return false;
+  try {
+    await tauri.invoke('reveal_in_folder', { path });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Opens an external http(s) URL in the OS default browser when running inside Tauri.
  * Returns `true` if the native Rust opener succeeded, or `false` so callers can fall back.

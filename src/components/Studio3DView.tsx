@@ -1682,7 +1682,7 @@ export const Studio3DView: React.FC<Studio3DViewProps> = ({
   const handleExportJson = () => {
     setExportMenuOpen(false);
     const blob = new Blob(
-      [JSON.stringify({ version: '0.81', type: 'scene3d', name: title, scene3d: config }, null, 2)],
+      [JSON.stringify({ version: '0.82', type: 'scene3d', name: title, scene3d: config }, null, 2)],
       { type: 'application/json' }
     );
     const url = URL.createObjectURL(blob);

@@ -38,7 +38,7 @@ export function collectPixelAnimBackup(): {
     keyCount,
     payload: {
       app: 'PixelAnim Studio',
-      version: '0.81',
+      version: '0.82',
       exportedAt: new Date().toISOString(),
       keyCount,
       storage: data,

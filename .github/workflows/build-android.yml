@@ -97,11 +97,10 @@ jobs:
           npm run lint
           npx --yes tsx --test src/utils/studio.test.ts
           npm run build
-      - name: Initialize Android project, align Gradle SDK & launcher icons
+      - name: Initialize Android project, align Gradle SDK, native packaging & launcher icons
         run: |
           npx --yes @tauri-apps/cli@2 android init --ci
           echo "sdk.dir=$ANDROID_HOME" > src-tauri/gen/android/local.properties
-          # Ensure whatever compileSdk Tauri generated is actually installed
           GRADLE_FILE="src-tauri/gen/android/app/build.gradle.kts"
           if [ -f "$GRADLE_FILE" ]; then
             REQ_SDK="$(grep -oE 'compileSdk\s*=\s*[0-9]+' "$GRADLE_FILE" | grep -oE '[0-9]+' | head -n 1 || true)"
@@ -112,19 +111,87 @@ jobs:
             if [ -n "$REQ_SDK" ]; then
               echo "android.suppressUnsupportedCompileSdk=$REQ_SDK" >> src-tauri/gen/android/gradle.properties
             fi
+            # Force legacy jniLibs packaging so native .so libs extract cleanly and avoid Android 14/15/16 16KB page-size load crashes
+            if ! grep -q 'useLegacyPackaging' "$GRADLE_FILE"; then
+              python3 - "$GRADLE_FILE" <<'PY'
+          import sys
+          p = sys.argv[1]
+          txt = open(p, 'r', encoding='utf-8').read()
+          block = "\n    packaging {\n        jniLibs {\n            useLegacyPackaging = true\n        }\n    }\n"
+          idx = txt.find('android {')
+          if idx != -1:
+              insert_at = idx + len('android {')
+              txt = txt[:insert_at] + block + txt[insert_at:]
+              open(p, 'w', encoding='utf-8').write(txt)
+              print("Patched packaging.jniLibs.useLegacyPackaging = true")
+          PY
+            fi
           fi
           if ! grep -q 'org.gradle.jvmargs' src-tauri/gen/android/gradle.properties 2>/dev/null; then
             echo "org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8" >> src-tauri/gen/android/gradle.properties
           fi
-          # Ensure INTERNET permission exists so the in-app update checker works on Android
+          if ! grep -q 'android.useAndroidX' src-tauri/gen/android/gradle.properties 2>/dev/null; then
+            echo "android.useAndroidX=true" >> src-tauri/gen/android/gradle.properties
+          fi
+          # Ensure INTERNET permission, extractNativeLibs, hardwareAccelerated, and HTTPS-only traffic
           MANIFEST="src-tauri/gen/android/app/src/main/AndroidManifest.xml"
-          if [ -f "$MANIFEST" ] && ! grep -q 'android.permission.INTERNET' "$MANIFEST"; then
-            sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET" />\n    <application|' "$MANIFEST"
+          if [ -f "$MANIFEST" ]; then
+            if ! grep -q 'android.permission.INTERNET' "$MANIFEST"; then
+              sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET" />\n    <application|' "$MANIFEST"
+            fi
+            python3 - "$MANIFEST" <<'PY'
+          import re, sys
+          p = sys.argv[1]
+          txt = open(p, 'r', encoding='utf-8').read()
+          m = re.search(r'<application\b[^>]*>', txt)
+          if m:
+              tag = m.group(0)
+              for attr, val in [
+                  ('android:extractNativeLibs', 'true'),
+                  ('android:hardwareAccelerated', 'true'),
+                  ('android:usesCleartextTraffic', 'false'),
+              ]:
+                  if attr in tag:
+                      tag = re.sub(rf'{attr}="[^"]*"', f'{attr}="{val}"', tag)
+                  else:
+                      tag = tag[:-1] + f'\n        {attr}="{val}">'
+              txt = txt[:m.start()] + tag + txt[m.end():]
+              open(p, 'w', encoding='utf-8').write(txt)
+              print("Patched AndroidManifest.xml application attributes")
+          PY
           fi
           npx --yes @tauri-apps/cli@2 icon src-tauri/icons/icon.png
       # Build debug APK with both arm64-v8a & armeabi-v7a so it installs on modern and older Android phones without a keystore
       - name: Build installable Android APK
+        env:
+          RUST_BACKTRACE: "1"
         run: npx --yes @tauri-apps/cli@2 android build --apk --debug --target aarch64 --target armv7
+      - name: Verify APK contains native libs, dex, and frontend assets
+        run: |
+          shopt -s globstar nullglob
+          APKS=(src-tauri/gen/android/app/build/outputs/apk/**/*.apk)
+          if [ ${#APKS[@]} -eq 0 ]; then
+            echo "ERROR: No APK files were generated!"
+            exit 1
+          fi
+          VALID=0
+          for apk in "${APKS[@]}"; do
+            echo "=== Inspecting $apk ==="
+            ls -lh "$apk"
+            CONTENTS="$(unzip -Z1 "$apk")"
+            HAS_DEX="$(echo "$CONTENTS" | grep -c '^classes.*\.dex$' || true)"
+            HAS_ARM64="$(echo "$CONTENTS" | grep -c '^lib/arm64-v8a/.*\.so$' || true)"
+            HAS_ARMV7="$(echo "$CONTENTS" | grep -c '^lib/armeabi-v7a/.*\.so$' || true)"
+            HAS_SIG="$(echo "$CONTENTS" | grep -ci '^META-INF/.*\.\(RSA\|DSA\|EC\|SF\)$' || true)"
+            echo "dex=$HAS_DEX arm64_so=$HAS_ARM64 armv7_so=$HAS_ARMV7 sig=$HAS_SIG"
+            if [ "$HAS_DEX" -ge 1 ] && { [ "$HAS_ARM64" -ge 1 ] || [ "$HAS_ARMV7" -ge 1 ]; }; then
+              VALID=1
+            fi
+          done
+          if [ "$VALID" -ne 1 ]; then
+            echo "ERROR: Generated APK is missing classes.dex or native .so libraries!"
+            exit 1
+          fi
       - name: Show built APK diagnostics on completion
         if: always()
         run: |

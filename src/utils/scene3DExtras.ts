@@ -282,7 +282,7 @@ export function snapVec3ToStage(
 
 // #26 Pure OBJ string exporter (zero async dependencies, works in unit tests & offline)
 export function exportObject3DToOBJString(root: THREE.Object3D): string {
-  const lines: string[] = ['# Exported by PixelAnim Studio v0.81'];
+  const lines: string[] = ['# Exported by PixelAnim Studio v0.82'];
   let vertexOffset = 1;
   root.updateMatrixWorld(true);
   const tmp = new THREE.Vector3();

@@ -2179,6 +2179,88 @@ export function stampBrushPoint(
         }
         break;
       }
+      case 'markerchisel': {
+        // Angled translucent alcohol-marker nib with crisp bevel corners
+        const ang = (opts.strokeAngle ?? -0.58) + 0.52;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(ang);
+        ctx.globalAlpha = Math.min(1, opts.opacity * 0.42);
+        ctx.fillStyle = `rgb(${rgb.r},${rgb.g},${rgb.b})`;
+        const w = Math.max(2, bs * 1.18);
+        const h = Math.max(1.2, bs * 0.36);
+        ctx.fillRect(-w * 0.5, -h * 0.5, w, h);
+        // Subtle ink bleed edge along nib ends
+        ctx.globalAlpha = Math.min(1, opts.opacity * 0.18);
+        ctx.fillRect(-w * 0.5, -h * 0.5, Math.max(1, w * 0.14), h);
+        ctx.fillRect(w * 0.36, -h * 0.5, Math.max(1, w * 0.14), h);
+        ctx.restore();
+        break;
+      }
+      case 'pastelcrayon': {
+        // Creamy oil-pastel stick with directional waxy ridges and canvas tooth dropout
+        const ang = opts.strokeAngle ?? 0;
+        const tooth = getCanvasToothAlpha(x, y);
+        const strands = Math.max(5, Math.min(14, Math.round(bs * 0.45)));
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(ang);
+        for (let i = 0; i < strands; i++) {
+          const frac = (i / Math.max(1, strands - 1)) - 0.5;
+          const ry = frac * bs * 0.88;
+          const rw = Math.max(1.5, bs * (0.28 + hashNoise(x + i * 3, y, 211) * 0.42));
+          const rh = Math.max(0.8, bs * 0.14);
+          const skip = hashNoise(Math.floor(x * 0.7) + i, Math.floor(y * 0.7), 307);
+          if (skip < 0.14 * (1 - tooth)) continue;
+          const lightBoost = (hashNoise(x, y + i * 5, 409) - 0.5) * 28;
+          const rr = Math.max(0, Math.min(255, Math.round(rgb.r + lightBoost)));
+          const gg = Math.max(0, Math.min(255, Math.round(rgb.g + lightBoost)));
+          const bb = Math.max(0, Math.min(255, Math.round(rgb.b + lightBoost)));
+          ctx.fillStyle = `rgba(${rr},${gg},${bb},${(opts.opacity * (0.48 + 0.44 * tooth)).toFixed(3)})`;
+          ctx.fillRect(-rw * 0.5, ry - rh * 0.5, rw, rh);
+        }
+        ctx.restore();
+        break;
+      }
+      case 'wetblender': {
+        // Luminous crystalline glaze with crisp outer meniscus & soft translucent center
+        const r = Math.max(1.5, bs * 0.56);
+        const g = ctx.createRadialGradient(x - r * 0.18, y - r * 0.18, r * 0.08, x, y, r);
+        const hiR = Math.min(255, Math.round(rgb.r + (255 - rgb.r) * 0.55));
+        const hiG = Math.min(255, Math.round(rgb.g + (255 - rgb.g) * 0.55));
+        const hiB = Math.min(255, Math.round(rgb.b + (255 - rgb.b) * 0.55));
+        g.addColorStop(0, `rgba(${hiR},${hiG},${hiB},${(opts.opacity * 0.24).toFixed(3)})`);
+        g.addColorStop(0.68, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * 0.16).toFixed(3)})`);
+        g.addColorStop(0.92, `rgba(${rgb.r},${rgb.g},${rgb.b},${(opts.opacity * 0.42).toFixed(3)})`);
+        g.addColorStop(1, `rgba(${rgb.r},${rgb.g},${rgb.b},0)`);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
+      case 'pixelbevel': {
+        // Crisp 1:1 beveled pixel block with auto top-left highlight and bottom-right shadow
+        const dim = Math.max(2, Math.round(bs));
+        const x0 = Math.floor(x - dim * 0.5);
+        const y0 = Math.floor(y - dim * 0.5);
+        const edge = Math.max(1, Math.floor(dim * 0.22));
+        ctx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${opts.opacity.toFixed(3)})`;
+        ctx.fillRect(x0, y0, dim, dim);
+        const lr = Math.min(255, rgb.r + 58);
+        const lg = Math.min(255, rgb.g + 58);
+        const lb = Math.min(255, rgb.b + 58);
+        const dr = Math.max(0, rgb.r - 58);
+        const dg = Math.max(0, rgb.g - 58);
+        const db = Math.max(0, rgb.b - 58);
+        ctx.fillStyle = `rgba(${lr},${lg},${lb},${opts.opacity.toFixed(3)})`;
+        ctx.fillRect(x0, y0, dim, edge);
+        ctx.fillRect(x0, y0, edge, dim);
+        ctx.fillStyle = `rgba(${dr},${dg},${db},${opts.opacity.toFixed(3)})`;
+        ctx.fillRect(x0, y0 + dim - edge, dim, edge);
+        ctx.fillRect(x0 + dim - edge, y0, edge, dim);
+        break;
+      }
       default:
         ctx.fillRect(px - half, py - half, Math.max(1, bs), Math.max(1, bs));
     }
@@ -2338,6 +2420,14 @@ function getBrushStepFactor(brushId: string, baseFactor: number): number {
       return 0.85;
     case 'wcsalt':
       return 0.88;
+    case 'markerchisel':
+      return 0.14;
+    case 'pastelcrayon':
+      return 0.22;
+    case 'wetblender':
+      return 0.28;
+    case 'pixelbevel':
+      return 0.92;
     default:
       return baseFactor;
   }
@@ -2361,6 +2451,21 @@ export function computeSpacedStep(baseStep: number, spacing = 100): number {
   const s = clampBrushSpacing(spacing);
   if (s >= 100) return baseStep;
   return baseStep * (100 / s);
+}
+
+/**
+ * Smooth velocity-to-width taper curve for responsive ink, calligraphy & painting strokes.
+ * Faster strokes taper smoothly toward `minScale`, slower strokes bloom toward `maxScale`.
+ */
+export function computeVelocityWidthScale(
+  speedPx: number,
+  minScale = 0.45,
+  maxScale = 1.12
+): number {
+  const clamped = Math.max(0, Math.min(48, Number.isFinite(speedPx) ? speedPx : 0));
+  const t = clamped / 48;
+  const eased = t * t * (3 - 2 * t);
+  return maxScale - (maxScale - minScale) * eased;
 }
 
 export function drawQuadraticSmooth(

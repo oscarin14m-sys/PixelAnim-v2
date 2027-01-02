@@ -85,6 +85,7 @@ interface LayersPanelProps {
   onCreateLinkedInstance?: (masterLayerIdx: number) => void;
   onUpdateLayerMeta?: (idx: number, patch: Partial<Layer>) => void;
   onAddParticleLayer?: (kind: ParticleEmitterKind) => void;
+  onOpenLayerTools?: () => void;
 }
 
 export const LayersPanel: React.FC<LayersPanelProps> = ({
@@ -129,6 +130,7 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
   onApplyLiveFilter,
   onCancelLiveFilter,
   onApplySpecialFilter,
+  onOpenLayerTools,
 }) => {
   const [subTab, setSubTab] = useState<'stack' | 'fx' | 'filters'>('stack');
   const [editingIdx, setEditingIdx] = useState<number | null>(null);
@@ -381,6 +383,18 @@ export const LayersPanel: React.FC<LayersPanelProps> = ({
             >
               Acoplar
             </button>
+            {onOpenLayerTools && (
+              <button
+                type="button"
+                data-testid="btn-open-layer-tools"
+                onClick={onOpenLayerTools}
+                title="Máscara, Gap Close, Warp 4 esquinas, Ajustes/Niveles, Texto Vectorial, Alineación e Historial"
+                className="flex items-center gap-1 rounded-md border border-[var(--studio-accent)]/40 bg-[var(--studio-accent)]/10 px-2 py-1 text-[10px] font-bold text-[var(--studio-accent)] hover:bg-[var(--studio-accent)]/20"
+              >
+                <Sliders className="h-3 w-3" />
+                Ajustes+
+              </button>
+            )}
           </div>
           {(onAutoOutline || onTrimCanvas) && (
             <div className="flex items-center gap-1.5 border-t border-[var(--studio-border)] pt-1.5">

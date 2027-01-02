@@ -63,6 +63,7 @@ interface TimelinePanelProps {
   onToggleAudioMute?: () => void;
   onChangeAudioVolume?: (vol: number) => void;
   onClearAudio?: () => void;
+  onOpenAnimTools?: () => void;
 }
 
 export const TimelinePanel: React.FC<TimelinePanelProps> = React.memo(({
@@ -101,6 +102,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = React.memo(({
   onToggleAudioMute,
   onChangeAudioVolume,
   onClearAudio,
+  onOpenAnimTools,
 }) => {
   const currentFrame = frames[activeFrameIndex];
 
@@ -335,6 +337,18 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = React.memo(({
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
+          {onOpenAnimTools && (
+            <button
+              type="button"
+              data-testid="btn-open-anim-tools"
+              onClick={onOpenAnimTools}
+              title="Curvas Bézier, Audio, Ruta, Estela, Cámara Virtual, Cebolla avanzada, Esqueleto 2D y Wrap"
+              className="flex min-h-[32px] items-center gap-1 rounded border border-[var(--studio-accent)]/40 bg-[var(--studio-accent)]/10 px-2.5 py-1 text-[11px] font-bold text-[var(--studio-accent)] hover:bg-[var(--studio-accent)]/20 whitespace-nowrap"
+            >
+              <Sparkles className="h-3 w-3" />
+              Animar+
+            </button>
+          )}
         </div>
       </div>
 
